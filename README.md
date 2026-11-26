@@ -34,7 +34,7 @@ Without service credentials, the library remains browsable. Feedback and suggest
 ## Supabase setup
 
 1. Create a Supabase project and apply the SQL files in `supabase/migrations/` in filename order (using the Supabase CLI or SQL editor).
-2. Enable Google under **Authentication → Sign In / Providers**. Add the Supabase callback URL to the Google OAuth client and configure the allowed redirect URLs for local and deployed app URLs.
+2. Enable Google under **Authentication → Sign In / Providers**. Add the Supabase callback URL to the Google OAuth client and configure allowed redirect URLs for the local and deployed app URLs (including app paths such as `/profile` and `/review`).
 3. Copy the Project URL and publishable key into `.env.local`.
 4. Start the app and use **Continue with Google**. Proposal and feedback RPCs require a signed-in user; row-level security remains enabled.
 

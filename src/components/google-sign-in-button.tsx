@@ -33,7 +33,7 @@ export function GoogleSignInButton() {
     } else {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/` },
+        options: { redirectTo: `${window.location.origin}${window.location.pathname}${window.location.search}` },
       })
       if (error) setMessage(error.message)
     }
