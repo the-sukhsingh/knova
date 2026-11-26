@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUpRight, BookOpen, BookOpenCheck, Clock3, GitPullRequest, MessageSquare, Search } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, BookOpen, BookOpenCheck, Clock3, Database, GitPullRequest, Globe, MessageSquare, Network, Search } from 'lucide-react'
 import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
 import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
@@ -16,6 +16,7 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   const { lessons, leaderboard } = Route.useLoaderData()
+  const featuredLesson = lessons[0]
   const [activeSubject, setActiveSubject] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const subjects = [...new Set(lessons.map((lesson) => lesson.subject))].sort()
@@ -47,13 +48,26 @@ function Home() {
 
       <main>
         <section className="home-hero" aria-labelledby="home-title">
-          <div className="site-frame">
-            <h1 id="home-title">Study the essentials.<br />Improve the notes.</h1>
-            <p className="home-intro">Read short lessons on core university subjects. When something could be clearer, suggest an edit for the next reader.</p>
-            <div className="home-hero-actions">
-              <a className="button-primary" href="#library">Browse lessons <ArrowDown size={16} absoluteStrokeWidth aria-hidden="true" /></a>
-              <a className="button-secondary" href="#how-it-works">How it works</a>
+          <div className="site-frame home-hero-layout" data-featured={Boolean(featuredLesson)}>
+            <div className="home-hero-copy">
+              <h1 id="home-title">Study the essentials.<br /><span>Improve the notes.</span></h1>
+              <p className="home-intro">Read short lessons on core university subjects. When something could be clearer, suggest an edit for the next reader.</p>
+              <div className="home-hero-actions">
+                <a className="button-primary" href="#library">Browse lessons <ArrowDown size={16} absoluteStrokeWidth aria-hidden="true" /></a>
+                <a className="button-secondary" href="#how-it-works">How it works</a>
+              </div>
             </div>
+            {featuredLesson && (
+              <Link className="featured-lesson" to="/lessons/$slug" params={{ slug: featuredLesson.slug }}>
+                <span className="featured-lesson-label"><BookOpen size={16} aria-hidden="true" /> Featured lesson</span>
+                <h2>{featuredLesson.title}</h2>
+                <p>{featuredLesson.summary}</p>
+                <span className="featured-lesson-footer">
+                  <span>{featuredLesson.subject} · {featuredLesson.readMinutes} min</span>
+                  <ArrowUpRight size={18} absoluteStrokeWidth aria-hidden="true" />
+                </span>
+              </Link>
+            )}
           </div>
         </section>
 
@@ -72,12 +86,17 @@ function Home() {
               <button key={subject} type="button" aria-pressed={activeSubject === subject} onClick={() => setActiveSubject(subject)}>{subject}</button>
             ))}
           </div>
-          <p className="sr-only" role="status">{visibleLessons.length} {visibleLessons.length === 1 ? 'lesson' : 'lessons'} found</p>
+          <p className="library-results" role="status">{visibleLessons.length} {visibleLessons.length === 1 ? 'lesson' : 'lessons'}</p>
 
           <ul className="lesson-index">
             {visibleLessons.map((lesson) => <LessonRow key={lesson.slug} lesson={lesson} />)}
           </ul>
-          {visibleLessons.length === 0 && <p className="library-empty">No lessons match. Try another subject or search term.</p>}
+          {visibleLessons.length === 0 && (
+            <div className="library-no-results">
+              <p>No lessons match your filters.</p>
+              <button type="button" className="button-secondary" onClick={() => { setSearch(''); setActiveSubject(null) }}>Clear filters</button>
+            </div>
+          )}
         </section>
 
         <div className="site-frame home-community">
@@ -113,11 +132,19 @@ function Home() {
   )
 }
 
+const subjectIcons = new Map<string, typeof BookOpen>([
+  ['Web systems', Globe],
+  ['Databases', Database],
+  ['Distributed systems', Network],
+])
+
 function LessonRow({ lesson }: { lesson: Lesson }) {
+  const SubjectIcon = subjectIcons.get(lesson.subject) ?? BookOpen
+
   return (
     <li>
       <Link to="/lessons/$slug" params={{ slug: lesson.slug }} className="lesson-index-link">
-        <span className="lesson-index-subject">{lesson.subject}</span>
+        <span className="lesson-index-subject"><SubjectIcon size={15} absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />{lesson.subject}</span>
         <div className="lesson-index-title">
           <h3>{lesson.title}</h3>
           <p>{lesson.summary}</p>
