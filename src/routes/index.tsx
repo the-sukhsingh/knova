@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, GitPullRequest, MessageSquare, Search } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, BookOpen, BookOpenCheck, Clock3, GitPullRequest, MessageSquare, Search } from 'lucide-react'
 import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
 import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
@@ -26,8 +26,8 @@ function Home() {
   )
 
   return (
-    <div className="site-frame">
-      <header className="topbar" id="top">
+    <div id="top">
+      <header className="topbar site-frame">
         <Link to="/" className="brand" aria-label="Commonroom home">
           <span className="brand-mark"><BookOpenCheck size={18} /></span>
           <span>commonroom</span>
@@ -47,24 +47,17 @@ function Home() {
 
       <main>
         <section className="home-hero" aria-labelledby="home-title">
-          <div>
-            <p className="home-kicker">The open study commons</p>
+          <div className="site-frame">
             <h1 id="home-title">Study the essentials.<br />Improve the notes.</h1>
-            <p className="home-intro">Read short lessons on core university subjects. If an explanation could be clearer, suggest an edit for the next reader.</p>
-            <a className="button-primary" href="#library">Browse lessons <ArrowDown size={16} aria-hidden="true" /></a>
-          </div>
-          <div className="study-map" aria-hidden="true">
-            <div className="study-map-track">
-              <span><BookOpen size={18} /> Lesson</span>
-              <ArrowRight size={16} />
-              <span><MessageSquare size={18} /> Feedback</span>
-              <ArrowRight size={16} />
-              <span><GitPullRequest size={18} /> Revision</span>
+            <p className="home-intro">Read short lessons on core university subjects. When something could be clearer, suggest an edit for the next reader.</p>
+            <div className="home-hero-actions">
+              <a className="button-primary" href="#library">Browse lessons <ArrowDown size={16} aria-hidden="true" /></a>
+              <a className="button-secondary" href="#how-it-works">How it works</a>
             </div>
           </div>
         </section>
 
-        <section id="library" className="home-library" aria-labelledby="library-title">
+        <section id="library" className="site-frame home-library" aria-labelledby="library-title">
           <div className="home-library-heading">
             <h2 id="library-title">Lesson library</h2>
             <label className="library-search">
@@ -87,13 +80,13 @@ function Home() {
           {visibleLessons.length === 0 && <p className="library-empty">No lessons match. Try another subject or search term.</p>}
         </section>
 
-        <div className="home-community">
+        <div className="site-frame home-community">
           <section id="how-it-works" aria-labelledby="workflow-title">
             <h2 id="workflow-title">How it works</h2>
             <ol className="study-steps">
-              <li><strong>Read a lesson</strong><p>Follow the sources and try a quick check.</p></li>
-              <li><strong>Share feedback</strong><p>Tell us whether the explanation helped.</p></li>
-              <li><strong>Suggest an edit</strong><p>Propose a rewrite, example, or illustration for editors to review.</p></li>
+              <li><BookOpen size={18} aria-hidden="true" /><div><strong>Read a lesson</strong><p>Follow the sources and try a quick check.</p></div></li>
+              <li><MessageSquare size={18} aria-hidden="true" /><div><strong>Share feedback</strong><p>Tell us whether the explanation helped.</p></div></li>
+              <li><GitPullRequest size={18} aria-hidden="true" /><div><strong>Suggest an edit</strong><p>Propose a rewrite, example, or illustration for editors to review.</p></div></li>
             </ol>
           </section>
           <section id="contributors" aria-labelledby="contributors-title">
@@ -115,7 +108,7 @@ function Home() {
         </div>
       </main>
 
-      <footer className="footer"><span>Commonroom</span><a href="#top">Back to top</a></footer>
+      <footer className="site-frame footer"><span>Commonroom</span><a href="#top">Back to top</a></footer>
     </div>
   )
 }
@@ -124,13 +117,15 @@ function LessonRow({ lesson }: { lesson: Lesson }) {
   return (
     <li>
       <Link to="/lessons/$slug" params={{ slug: lesson.slug }} className="lesson-index-link">
-        <span className="lesson-index-subject">{lesson.subject}</span>
+        <div className="lesson-index-top">
+          <span className="lesson-index-subject">{lesson.subject}</span>
+          <ArrowUpRight size={18} aria-hidden="true" />
+        </div>
         <div className="lesson-index-title">
           <h3>{lesson.title}</h3>
           <p>{lesson.summary}</p>
         </div>
-        <span className="lesson-index-meta">{lesson.level} · {lesson.readMinutes} min</span>
-        <ArrowUpRight size={18} aria-hidden="true" />
+        <span className="lesson-index-meta"><Clock3 size={14} aria-hidden="true" /> {lesson.readMinutes} min · {lesson.level}</span>
       </Link>
     </li>
   )

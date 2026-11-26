@@ -4,8 +4,12 @@ import { Menu } from 'lucide-react'
 export function MobileNav() {
   return (
     <details className="mobile-navigation">
-      <summary><Menu size={18} /><span>Navigate</span></summary>
-      <nav aria-label="Mobile navigation">
+      <summary><Menu size={18} aria-hidden="true" /><span className="sr-only">Menu</span></summary>
+      <nav aria-label="Mobile navigation" onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest('a')) {
+          event.currentTarget.closest('details')?.removeAttribute('open')
+        }
+      }}>
         <a href="/#library">Library</a>
         <a href="/#how-it-works">How it works</a>
         <a href="/#contributors">Contributors</a>
