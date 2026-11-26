@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { ArrowUpRight, BookOpenCheck, Check, CircleHelp, Clock3, ShieldCheck, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpenCheck, Check, CircleHelp, Clock3, ShieldCheck, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
 import { getRevisionReviewQueue, reviewLessonSuggestion } from '#/lib/review.functions'
 
