@@ -1,0 +1,45 @@
+import { createServerFn } from '@tanstack/react-start'
+import { createSupabaseServerClient } from '#/lib/supabase/server'
+
+export const getRevisionReviewQueue = createServerFn({ method: 'GET' }).handler(async () => {
+  const supabase = createSupabaseServerClient()
+  if (!supabase) return { status: 'not-configured' as const, suggestions: [] }
+
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
+  if (claimsError || !claimsData?.claims?.sub) return { status: 'sign-in-required' as const, suggestions: [] }
+
+  const { data, error } = await supabase.rpc('get_revision_review_queue')
+  if (error?.code === '42501') return { status: 'forbidden' as const, suggestions: [] }
+  if (error) return { status: 'error' as const, suggestions: [] }
+  return { status: 'ready' as const, suggestions: data ?? [] }
+})
+
+type ReviewInput = {
+  revisionId: string
+  decision: 'accepted' | 'rejected'
+  note: string
+}
+
+export const reviewLessonSuggestion = createServerFn({ method: 'POST' })
+  .validator((input: ReviewInput) => {
+    if (!/^[0-9a-f-]{36}$/i.test(input.revisionId)) throw new Error('Invalid suggestion.')
+    if (input.decision !== 'accepted' && input.decision !== 'rejected') throw new Error('Invalid review decision.')
+    if (input.note.length > 800) throw new Error('Review notes must be 800 characters or fewer.')
+    return { ...input, note: input.note.trim() }
+  })
+  .handler(async ({ data }) => {
+    const supabase = createSupabaseServerClient()
+    if (!supabase) return { status: 'not-configured' as const }
+
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
+    if (claimsError || !claimsData?.claims?.sub) return { status: 'sign-in-required' as const }
+
+    const { error } = await supabase.rpc('review_lesson_suggestion', {
+      p_revision_id: data.revisionId,
+      p_decision: data.decision,
+      p_review_note: data.note || null,
+    })
+    if (error?.code === '42501') return { status: 'forbidden' as const }
+    if (error) return { status: 'error' as const }
+    return { status: 'reviewed' as const }
+  })
