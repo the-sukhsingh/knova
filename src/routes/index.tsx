@@ -11,7 +11,6 @@ import {
   CircleHelp,
   Clock3,
   FlaskConical,
-  Menu,
   Search,
   Sparkles,
   ThumbsUp,
@@ -20,6 +19,7 @@ import {
 import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
 import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
+import { MobileNav } from '#/components/mobile-nav'
 
 export const Route = createFileRoute('/')({
   loader: async () => {
@@ -59,7 +59,7 @@ function Home() {
           <Link to="/profile">Profile</Link>
         </nav>
         <div className="top-actions">
-          <button className="mobile-menu" aria-label="Open navigation"><Menu size={20} /></button>
+          <MobileNav />
           <GoogleSignInButton />
         </div>
       </header>

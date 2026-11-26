@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpenCheck, Check, ChevronRight, CircleHelp, Clock3, MessageSquareText, PencilLine, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
+import { MobileNav } from '#/components/mobile-nav'
 import { getPublishedLesson } from '#/lib/learning.data.functions'
 import { submitLessonFeedback, submitLessonProposal } from '#/lib/learning.functions'
 import { flushLearningEvents, initializeFlagsmith, trackLearningEvent } from '#/lib/flagsmith-client'
@@ -91,7 +92,7 @@ function LessonPage() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>commonroom<span className="brand-period">.</span></span></Link>
         <nav className="main-nav" aria-label="Main navigation"><Link to="/" className="nav-active">Library</Link><a href="/#how-it-works">How it works</a><a href="/#contributors">Contributors</a><Link to="/review">Editor desk</Link><Link to="/profile">Profile</Link></nav>
-        <GoogleSignInButton />
+        <div className="top-actions"><MobileNav /><GoogleSignInButton /></div>
       </header>
 
       <div className="lesson-breadcrumb"><Link to="/"><ArrowLeft size={14} /> Library</Link><ChevronRight size={13} /><span>{lesson.subject}</span><ChevronRight size={13} /><span className="breadcrumb-current">Field note</span></div>
