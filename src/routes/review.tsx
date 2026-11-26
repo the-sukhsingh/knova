@@ -39,7 +39,7 @@ function ReviewPage() {
     <main className="site-frame review-page">
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>commonroom<span className="brand-period">.</span></span></Link>
-        <nav className="main-nav" aria-label="Main navigation"><Link to="/">Library</Link><Link to="/review" className="nav-active">Editor desk</Link></nav>
+        <nav className="main-nav" aria-label="Main navigation"><Link to="/">Library</Link><Link to="/review" className="nav-active">Editor desk</Link><Link to="/profile">Profile</Link></nav>
         <GoogleSignInButton />
       </header>
 
