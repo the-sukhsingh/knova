@@ -59,7 +59,7 @@ After a reviewer has signed in once, a project owner can grant reviewer access f
 update public.profiles set role = 'reviewer' where id = '<reviewer-auth-user-uuid>';
 ```
 
-Reviewers use `/review` to decline a suggestion or edit the full lesson sections and publish a new revision. The submitted note is never published directly; the reviewer checks and edits the full JSON lesson copy first. Accepted contributions earn contributor points, completed reviews earn reviewer points, and the public leaderboard shows reputation activity from the last seven days. A publish keeps the prior revision’s source links.
+Learners can set a display name and opt in to the weekly leaderboard on `/profile`; participation is off by default. If someone opts out, their published lessons use the attribution “Community contributor.” Reviewers cannot review their own suggestions. Reviewers use `/review` to decline a suggestion or edit the full lesson sections and publish a new revision. The submitted note is never published directly; the reviewer checks and edits the full JSON lesson copy first. Accepted contributions earn contributor points, completed reviews earn reviewer points, and the public leaderboard shows opted-in reputation activity from the last seven days. A publish keeps the prior revision’s source links.
 
 ## Architecture artifacts
 
