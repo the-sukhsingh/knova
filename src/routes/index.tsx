@@ -17,17 +17,20 @@ import {
   ThumbsUp,
   UsersRound,
 } from 'lucide-react'
-import { getPublishedLessons } from '#/lib/learning.data.functions'
+import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
 import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
 
 export const Route = createFileRoute('/')({
-  loader: () => getPublishedLessons(),
+  loader: async () => {
+    const [{ lessons }, leaderboard] = await Promise.all([getPublishedLessons(), getContributorLeaderboard()])
+    return { lessons, leaderboard }
+  },
   component: Home,
 })
 
 function Home() {
-  const { lessons } = Route.useLoaderData()
+  const { lessons, leaderboard } = Route.useLoaderData()
   const [activeSubject, setActiveSubject] = useState('All notes')
   const [search, setSearch] = useState('')
   const subjects = ['All notes', ...Array.from(new Set(lessons.map((lesson) => lesson.subject))).sort()]
@@ -69,7 +72,7 @@ function Home() {
             <a className="button-primary" href="#library">Explore the library <ArrowRight size={17} /></a>
             <a className="text-link" href="#how-it-works">Our open notebook <ArrowDownRight size={16} /></a>
           </div>
-          <div className="reader-proof"><div className="avatar-stack" aria-hidden="true"><span>AR</span><span>MS</span><span>KR</span><span>+</span></div><span><strong>126 readers</strong> shaped these notes this week</span></div>
+          <div className="reader-proof"><span><strong>A shared notebook</strong> that gets clearer with each thoughtful contribution.</span></div>
         </div>
 
         <div className="hero-art" aria-label="Illustration of a lesson being revised together">
@@ -91,8 +94,8 @@ function Home() {
 
       <section className="experiment-ribbon" aria-label="Current learning experiment">
         <div className="experiment-icon"><FlaskConical size={19} /></div>
-        <div className="experiment-copy"><span className="mini-label">ON THE BENCH THIS WEEK</span><strong>Which explanation makes caching click?</strong><span>We’re comparing two lesson versions. Your comprehension check helps us learn what works.</span></div>
-        <div className="experiment-status"><span className="pulse-dot" /> LIVE STUDY <span className="status-divider" /> 2 VERSIONS</div>
+        <div className="experiment-copy"><span className="mini-label">ON THE BENCH</span><strong>Which explanation makes caching click?</strong><span>Try the quick check in the cache lesson. Connect Flagsmith to assign and compare lesson variants.</span></div>
+        <div className="experiment-status"><span className="pulse-dot" /> EXPERIMENT PREVIEW</div>
         <a href="#library" className="ribbon-link" aria-label="See lessons in the experiment"><ArrowUpRight size={20} /></a>
       </section>
 
@@ -128,10 +131,8 @@ function Home() {
         <div className="contributors-title"><div className="eyebrow"><span className="eyebrow-dot" /> PEOPLE WHO MAKE IT CLEAR</div><h2>Clarity is a <em>team effort.</em></h2></div>
         <div className="leaderboard-card">
           <div className="leaderboard-head"><div><span className="mini-label">THIS WEEK’S MARGIN NOTES</span><strong>Most helpful hands</strong></div><UsersRound size={19} /></div>
-          <div className="contributor-row"><span className="rank">01</span><span className="contributor-avatar avatar-orange">MS</span><span className="contributor-name">Mira Shah<small>Made 4 ideas click</small></span><span className="contributor-score">+240 <span>pts</span></span></div>
-          <div className="contributor-row"><span className="rank">02</span><span className="contributor-avatar avatar-blue">AR</span><span className="contributor-name">Aarav Mehta<small>Added 3 clear examples</small></span><span className="contributor-score">+190 <span>pts</span></span></div>
-          <div className="contributor-row"><span className="rank">03</span><span className="contributor-avatar avatar-green">KR</span><span className="contributor-name">Kabir Rao<small>Reviewed 2 new drafts</small></span><span className="contributor-score">+160 <span>pts</span></span></div>
-          <a className="leaderboard-link" href="#contributors">Full contributor board <ArrowRight size={15} /></a>
+          {leaderboard.length === 0 ? <div className="leaderboard-empty">No points yet this week. Accepted suggestions and thoughtful reviews will show up here.</div> : leaderboard.map((entry, index) => <div className="contributor-row" key={`${entry.rank_position}-${entry.display_name}`}><span className="rank">{String(entry.rank_position).padStart(2, '0')}</span>{entry.avatar_url ? <img className="contributor-avatar" src={entry.avatar_url} alt="" /> : <span className={`contributor-avatar ${['avatar-orange', 'avatar-blue', 'avatar-green'][index % 3]}`}>{entry.display_name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>}<span className="contributor-name">{entry.display_name}<small>{entry.accepted_suggestions} accepted suggestions · {entry.reviews_completed} reviews</small></span><span className="contributor-score">+{entry.points} <span>pts</span></span></div>)}
+          <Link className="leaderboard-link" to="/review">Visit the editor desk <ArrowRight size={15} /></Link>
         </div>
       </section>
 
