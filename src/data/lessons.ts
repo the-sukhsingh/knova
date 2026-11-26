@@ -1,4 +1,5 @@
 export type Lesson = {
+  revisionId: string
   slug: string
   title: string
   subject: string
@@ -21,6 +22,7 @@ export type Lesson = {
 
 export const lessons: Lesson[] = [
   {
+    revisionId: '10000000-0000-4000-8000-000000000014',
     slug: 'cache-invalidation',
     title: 'Cache invalidation, without the folklore',
     subject: 'Web systems',
@@ -47,6 +49,7 @@ export const lessons: Lesson[] = [
     ],
   },
   {
+    revisionId: '10000000-0000-4000-8000-000000000015',
     slug: 'database-indexes',
     title: 'Indexes: a shortcut with a maintenance cost',
     subject: 'Databases',
@@ -70,6 +73,7 @@ export const lessons: Lesson[] = [
     ],
   },
   {
+    revisionId: '10000000-0000-4000-8000-000000000016',
     slug: 'distributed-consistency',
     title: 'Consistency: what does “up to date” mean?',
     subject: 'Distributed systems',
