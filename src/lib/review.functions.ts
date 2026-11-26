@@ -18,7 +18,7 @@ type ReviewInput = {
   revisionId: string
   decision: 'accepted' | 'rejected'
   note: string
-  publishedContent: { sections: Array<Record<string, string>> } | null
+  publishedContent: { sections: Array<{ kind: string; text?: string; prompt?: string; answer?: string }> } | null
 }
 
 export const reviewLessonSuggestion = createServerFn({ method: 'POST' })
