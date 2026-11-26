@@ -34,3 +34,7 @@ export async function trackLearningEvent(eventName: 'comprehension_passed' | 'co
   const client = await initializeFlagsmith()
   if (client) client.trackEvent(eventName)
 }
+
+export function flushLearningEvents() {
+  return flagsmith.flushEvents()
+}

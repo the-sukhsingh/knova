@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpenCheck, Check, ChevronRight
 import { getLesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
 import { submitLessonFeedback, submitLessonProposal } from '#/lib/learning.functions'
-import { initializeFlagsmith, trackLearningEvent } from '#/lib/flagsmith-client'
+import { flushLearningEvents, initializeFlagsmith, trackLearningEvent } from '#/lib/flagsmith-client'
 import { createSupabaseBrowserClient } from '#/lib/supabase/client'
 
 export const Route = createFileRoute('/lessons/$slug')({
@@ -32,11 +32,19 @@ function LessonPage() {
       const client = await initializeFlagsmith(data.session?.user.id)
       if (cancelled || !client) return
       const assignment = client.getExperimentFlag('cache_invalidation_variant')
-      if (assignment) setExperimentVariant(assignment.variant || String(assignment.value || 'control'))
+      if (assignment) setExperimentVariant(String(assignment.value || 'control'))
     }
     void loadExperiment()
     return () => { cancelled = true }
   }, [lesson])
+
+  useEffect(() => {
+    const flushWhenHidden = () => {
+      if (document.visibilityState === 'hidden') void flushLearningEvents()
+    }
+    document.addEventListener('visibilitychange', flushWhenHidden)
+    return () => document.removeEventListener('visibilitychange', flushWhenHidden)
+  }, [])
 
   if (!lesson) {
     return <main className="site-frame"><div className="lesson-not-found"><CircleHelp size={30} /><p>This note has not made it onto the shelf yet.</p><Link to="/">Return to the library <ArrowLeft size={15} /></Link></div></main>
@@ -108,6 +116,7 @@ function LessonPage() {
               if (section.kind === 'heading') return <h2 key={index}>{section.text}</h2>
               if (section.kind === 'callout') return <aside className="reader-callout" key={index}><span className="callout-mark">✳</span><p>{section.text}</p></aside>
               if (section.kind === 'quiz') return <section className="quiz-card" key={index}><div className="quiz-overline"><CircleHelp size={15} /> QUICK CHECK <span>01 / 01</span></div><h3>{section.prompt}</h3>{quizOpen ? <div className="quiz-answer"><strong>One possible answer</strong><p>{section.answer}</p><div className="quiz-self-check"><button type="button" className={quizOutcome === 'understood' ? 'selected' : ''} onClick={() => { setQuizOutcome('understood'); void trackLearningEvent('comprehension_passed') }}>I can explain it now</button><button type="button" className={quizOutcome === 'fuzzy' ? 'selected' : ''} onClick={() => { setQuizOutcome('fuzzy'); void trackLearningEvent('comprehension_needs_help') }}>Still a little fuzzy</button></div>{quizOutcome && <span className="quiz-status" role="status">Thanks — this helps us improve the lesson.</span>}<button type="button" onClick={() => { setQuizOpen(false); setQuizOutcome(null) }}>Hide answer</button></div> : <button className="quiz-reveal" type="button" onClick={() => setQuizOpen(true)}>Show me one way to think about it <ArrowUpRight size={15} /></button>}</section>
+              if (section.kind === 'paragraph' && index === 0 && experimentVariant === 'campus_map') return <p key={index}>Think of a campus map on your phone. The saved copy gets you around quickly, but if a classroom moves, that copy needs a freshness rule. A cache works the same way: it reuses an earlier answer until a time limit, version check, or update message tells it to refresh.</p>
               return <p key={index}>{section.text}</p>
             })}
           </div>
