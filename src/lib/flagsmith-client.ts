@@ -1,4 +1,5 @@
 import flagsmith from '@flagsmith/flagsmith'
+import { createSupabaseBrowserClient } from '#/lib/supabase/client'
 
 let initialization: Promise<typeof flagsmith | null> | undefined
 let activeIdentity: string | undefined
@@ -31,7 +32,9 @@ export function initializeFlagsmith(identity?: string) {
 }
 
 export async function trackLearningEvent(eventName: 'comprehension_passed' | 'comprehension_needs_help' | 'feedback_submitted') {
-  const client = await initializeFlagsmith()
+  const supabase = createSupabaseBrowserClient()
+  const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } }
+  const client = await initializeFlagsmith(data.session?.user.id)
   if (client) client.trackEvent(eventName)
 }
 
