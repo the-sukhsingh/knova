@@ -59,7 +59,7 @@ After a reviewer has signed in once, a project owner can grant reviewer access f
 update public.profiles set role = 'reviewer' where id = '<reviewer-auth-user-uuid>';
 ```
 
-Reviewers use `/review` to accept or decline suggestions. An accepted suggestion earns contributor points; a completed review earns reviewer points. Acceptance does not publish the suggestion as lesson copy: an editor still updates the lesson revision separately. The public leaderboard shows reputation activity from the last seven days.
+Reviewers use `/review` to decline a suggestion or edit the full lesson sections and publish a new revision. The submitted note is never published directly; the reviewer checks and edits the full JSON lesson copy first. Accepted contributions earn contributor points, completed reviews earn reviewer points, and the public leaderboard shows reputation activity from the last seven days. A publish keeps the prior revision’s source links.
 
 ## Architecture artifacts
 

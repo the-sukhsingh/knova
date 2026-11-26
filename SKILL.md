@@ -23,7 +23,7 @@ Prefer comprehension outcomes (such as `comprehension_passed`) as the primary me
 
 - SDK initialization and identity are in `src/lib/flagsmith-client.ts`.
 - Published lessons, aggregate feedback stats, and the weekly leaderboard are loaded through `src/lib/learning.data.functions.ts`; the ordered SQL migrations under `supabase/migrations/` define the data and policies.
-- Reader suggestions are reviewed through the reviewer-only `/review` desk. Acceptance recognizes a useful suggestion but does not publish its note as lesson copy; editors must separately prepare and publish a complete lesson revision.
+- Reader suggestions are reviewed through the reviewer-only `/review` desk. A reviewer must edit and publish a complete valid lesson revision; never publish the suggestion note itself as lesson content. The publish RPC preserves source links, switches the active revision atomically, and records reputation.
 - The lesson reader obtains the cache lesson's experiment assignment in `src/routes/lessons.$slug.tsx` using `getExperimentFlag('cache_invalidation_variant')`. This call records exposure, so make it only when the experiment lesson is actually rendered and after identity has been set.
 - The current event names are `comprehension_passed`, `comprehension_needs_help`, and `feedback_submitted`. Keep metric definitions exactly aligned with the case-sensitive event name sent by the SDK.
 - Keep a useful control explanation available if configuration, assignment, or network access fails. Avoid flashing incorrect content while an assignment loads.
