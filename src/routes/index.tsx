@@ -17,16 +17,20 @@ import {
   ThumbsUp,
   UsersRound,
 } from 'lucide-react'
-import { lessons } from '#/data/lessons'
+import { getPublishedLessons } from '#/lib/learning.data.functions'
+import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
 
-const subjects = ['All notes', 'Web systems', 'Databases', 'Distributed systems']
-
-export const Route = createFileRoute('/')({ component: Home })
+export const Route = createFileRoute('/')({
+  loader: () => getPublishedLessons(),
+  component: Home,
+})
 
 function Home() {
+  const { lessons } = Route.useLoaderData()
   const [activeSubject, setActiveSubject] = useState('All notes')
   const [search, setSearch] = useState('')
+  const subjects = ['All notes', ...Array.from(new Set(lessons.map((lesson) => lesson.subject))).sort()]
   const visibleLessons = useMemo(
     () => lessons.filter((lesson) => {
       const matchesSubject = activeSubject === 'All notes' || lesson.subject === activeSubject
@@ -94,7 +98,7 @@ function Home() {
       <section id="library" className="library-section">
         <div className="section-heading">
           <div><div className="eyebrow"><span className="eyebrow-dot" /> THE LIBRARY</div><h2>Core ideas, <em>well tended.</em></h2><p>Start with the thing you’ve been meaning to understand.</p></div>
-          <div className="library-count"><span>03</span><span>OPEN<br />NOTES</span></div>
+          <div className="library-count"><span>{String(lessons.length).padStart(2, '0')}</span><span>OPEN<br />NOTES</span></div>
         </div>
 
         <div className="library-tools">
@@ -135,7 +139,7 @@ function Home() {
   )
 }
 
-function LessonCard({ lesson, index }: { lesson: (typeof lessons)[number]; index: number }) {
+function LessonCard({ lesson, index }: { lesson: Lesson; index: number }) {
   return (
     <Link to="/lessons/$slug" params={{ slug: lesson.slug }} className={`lesson-card card-${lesson.accent}`} style={{ animationDelay: `${index * 80}ms` }}>
       <div className="card-topline"><span className="subject-label">{lesson.subject}</span><span className="card-arrow"><ArrowUpRight size={18} /></span></div>

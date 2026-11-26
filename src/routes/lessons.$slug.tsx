@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpenCheck, Check, ChevronRight, CircleHelp, Clock3, MessageSquareText, PencilLine, ThumbsDown, ThumbsUp } from 'lucide-react'
-import { getLesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
+import { getPublishedLesson } from '#/lib/learning.data.functions'
 import { submitLessonFeedback, submitLessonProposal } from '#/lib/learning.functions'
 import { flushLearningEvents, initializeFlagsmith, trackLearningEvent } from '#/lib/flagsmith-client'
 import { createSupabaseBrowserClient } from '#/lib/supabase/client'
 
 export const Route = createFileRoute('/lessons/$slug')({
-  loader: ({ params }) => getLesson(params.slug) ?? null,
+  loader: ({ params }) => getPublishedLesson({ data: params.slug }),
   component: LessonPage,
 })
 
