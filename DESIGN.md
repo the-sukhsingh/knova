@@ -13,7 +13,7 @@ Commonroom is a library of short university lessons students can help improve. T
 | Brand accent | Mint `#18e299` |
 | Mint surface | `#d4fae8` |
 | Links, small green labels, and focus outlines | Deep green `#087550` for contrast on white |
-| Card borders | Black at 8% opacity |
+| Surface borders | Black at 8% opacity |
 | Input borders | Black at 18% opacity |
 
 Use Inter at 400 for reading, 500 for controls, and 600 for headings. Use Geist Mono at 12px for technical labels and experiment metadata. Start with a 64px hero heading, 40px section headings, 20px card titles, and 16px body text. Keep lesson prose around 68 characters per line with a line height of 1.7.
@@ -29,4 +29,4 @@ Use an 8px spacing base. Keep the content width at 1200px with 32px desktop gutt
 - **Editor desk and profile** use plain headings, readable form labels, and the same rounded panels and buttons.
 - **Buttons and badges** use a full-pill radius. Use near black for the main action, outlined white for secondary actions, and a mint tint for selected filters and statuses. Text areas and multi-line fields use an 8px radius.
 
-Use subtle borders and a light ambient shadow for cards. Keep gradients on the home hero, and use color elsewhere for selection, state, and focus. Keep keyboard focus visible and let cards and controls grow with their content.
+Use subtle borders for structure and a light layered shadow for interactive lesson cards. Keep gradients on the home hero, and use color elsewhere for selection, state, and focus. Give hover and selection different treatments so a preview of an action feels distinct from a choice the reader made. Keep keyboard focus visible and let cards and controls grow with their content.

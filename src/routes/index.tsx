@@ -51,7 +51,7 @@ function Home() {
             <h1 id="home-title">Study the essentials.<br />Improve the notes.</h1>
             <p className="home-intro">Read short lessons on core university subjects. When something could be clearer, suggest an edit for the next reader.</p>
             <div className="home-hero-actions">
-              <a className="button-primary" href="#library">Browse lessons <ArrowDown size={16} aria-hidden="true" /></a>
+              <a className="button-primary" href="#library">Browse lessons <ArrowDown size={16} absoluteStrokeWidth aria-hidden="true" /></a>
               <a className="button-secondary" href="#how-it-works">How it works</a>
             </div>
           </div>
@@ -117,15 +117,15 @@ function LessonRow({ lesson }: { lesson: Lesson }) {
   return (
     <li>
       <Link to="/lessons/$slug" params={{ slug: lesson.slug }} className="lesson-index-link">
-        <div className="lesson-index-top">
-          <span className="lesson-index-subject">{lesson.subject}</span>
-          <ArrowUpRight size={18} aria-hidden="true" />
-        </div>
+        <span className="lesson-index-subject">{lesson.subject}</span>
         <div className="lesson-index-title">
           <h3>{lesson.title}</h3>
           <p>{lesson.summary}</p>
         </div>
-        <span className="lesson-index-meta"><Clock3 size={14} aria-hidden="true" /> {lesson.readMinutes} min · {lesson.level}</span>
+        <div className="lesson-index-footer">
+          <span className="lesson-index-meta"><Clock3 size={14} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" /> {lesson.readMinutes} min · {lesson.level}</span>
+          <span className="lesson-index-arrow" aria-hidden="true"><ArrowUpRight size={16} absoluteStrokeWidth /></span>
+        </div>
       </Link>
     </li>
   )
