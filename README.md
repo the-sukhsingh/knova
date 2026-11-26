@@ -1,24 +1,68 @@
-# Toggle Wars Learning Platform
+# Commonroom · Open Study Commons
 
-A collaborative learning site where students read curated lessons, suggest revisions, add illustrations, and help improve explanations through feedback.
+Commonroom is a collaborative learning library for university students. Readers learn from sourced field notes, check their understanding, leave feedback, and propose clearer explanations or illustrations. Editors review changes before they become a published lesson. Flagsmith can safely compare lesson variants and progressively expose approved content; reader sentiment is a signal for review, never an automatic publish switch.
 
-## Architecture
+This is a Toggle Wars hackathon MVP, with a strong fit for the Flagsmith track and the learning/education track.
 
-- [HLD and LLD (editable Excalidraw)](./toggle-wars-learning-platform.excalidraw)
-- [Architecture preview](./toggle-wars-learning-platform.png)
+## Stack
 
-## Planned stack
+- TanStack Start + React + TypeScript
+- Tailwind CSS, shadcn/ui setup, and Lucide icons
+- Supabase Auth (Google OAuth), Postgres, and Storage
+- Flagsmith JavaScript SDK for feature flags and experiment events
 
-- TanStack Start, React, Tailwind CSS, and shadcn/ui
-- Supabase Auth with Google OAuth, Postgres, Row Level Security, and Storage
-- Flagsmith for lesson variants, staged exposure, and experimentation
+## Run locally
 
-## MVP direction
+```sh
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-Start with a small set of curated lessons and one experiment per lesson. Readers can submit feedback and propose revisions. A moderator reviews each immutable revision before it becomes eligible for a staged Flagsmith rollout. Feedback and comprehension events inform the decision; they never publish content automatically.
+On Windows PowerShell, use `Copy-Item .env.example .env.local` in place of `cp`.
 
-The first hackathon experiment should compare a lesson revision with a stable control and measure comprehension-check pass rate. Helpful feedback and lesson completion can be supporting metrics.
+Set these values in `.env.local`:
 
-## Status
+| Variable | Value |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable/anon key |
+| `VITE_FLAGSMITH_ENVIRONMENT_ID` | Flagsmith client environment key |
 
-Architecture is captured. Application scaffolding and the Flagsmith workflow skill are next.
+Without service credentials, the library remains browsable. Feedback and suggestions are stored locally in the browser demo and are clearly labelled as such. Google sign-in, database writes, and live experiment assignments require configured services.
+
+## Supabase setup
+
+1. Create a Supabase project and apply the SQL files in `supabase/migrations/` in filename order (using the Supabase CLI or SQL editor).
+2. Enable Google under **Authentication → Sign In / Providers**. Add the Supabase callback URL to the Google OAuth client and configure the allowed redirect URLs for local and deployed app URLs.
+3. Copy the Project URL and publishable key into `.env.local`.
+4. Start the app and use **Continue with Google**. Proposal and feedback RPCs require a signed-in user; row-level security remains enabled.
+
+## Flagsmith experiment setup
+
+The reader calls `getExperimentFlag('cache_invalidation_variant')` only after Flagsmith is initialized and the reader identity is identified. Configure this experiment/flag in the Flagsmith Development environment:
+
+- Flag: `cache_invalidation_variant`
+- Variations: `control` and `campus_map` (give each variation a key)
+- Conversion events: `comprehension_passed`, `comprehension_needs_help`, and `feedback_submitted`
+- Event identity: use the signed-in Supabase user ID when available; otherwise the browser's stable anonymous ID
+
+Flagsmith experimentation requires event collection and a connected experiment warehouse. Create the flag, metric, and experiment in the dashboard or with the Flagsmith CLI. Do not start a live experiment until the metric names, sample content, audience, and rollout have been reviewed. If the experiment is not configured, the reader uses its default explanation and the experiment panel says it is a preview.
+
+## Database model
+
+The migrations define profiles, courses, lessons, immutable lesson revisions, source links, reader feedback, revision votes, reading events, reputation events, RLS policies, reviewer helpers, and authenticated RPCs for feedback and revision proposals. Initial lesson copy in the current UI is static starter content in `src/data/lessons.ts`; it matches the seeded revision IDs so the MVP can be browsed before dynamic lesson reads are connected.
+
+## Architecture artifacts
+
+- [HLD/LLD diagram source](./toggle-wars-learning-platform.excalidraw)
+- [Diagram preview](./toggle-wars-learning-platform.png)
+- [Flagsmith experiment skill](./SKILL.md)
+
+## Useful commands
+
+```sh
+npm run dev       # local development server
+npm run build     # production build
+npm run preview   # preview the production build
+```
