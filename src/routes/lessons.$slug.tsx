@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft, ArrowUpRight, BookOpenCheck, Check, ChevronRight, CircleHelp, Clock3, MessageSquareText, PencilLine, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { getLesson } from '#/data/lessons'
+import { GoogleSignInButton } from '#/components/google-sign-in-button'
 
 export const Route = createFileRoute('/lessons/$slug')({
   loader: ({ params }) => getLesson(params.slug) ?? null,
@@ -32,7 +33,7 @@ function LessonPage() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>commonroom<span className="brand-period">.</span></span></Link>
         <nav className="main-nav" aria-label="Main navigation"><Link to="/" className="nav-active">Library</Link><a href="/#how-it-works">How it works</a><a href="/#contributors">Contributors</a></nav>
-        <button className="signin-button" type="button"><span className="google-g">G</span> Sign in</button>
+        <GoogleSignInButton />
       </header>
 
       <div className="lesson-breadcrumb"><Link to="/"><ArrowLeft size={14} /> Library</Link><ChevronRight size={13} /><span>{lesson.subject}</span><ChevronRight size={13} /><span className="breadcrumb-current">Field note</span></div>

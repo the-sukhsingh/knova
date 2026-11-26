@@ -18,6 +18,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { lessons } from '#/data/lessons'
+import { GoogleSignInButton } from '#/components/google-sign-in-button'
 
 const subjects = ['All notes', 'Web systems', 'Databases', 'Distributed systems']
 
@@ -50,7 +51,7 @@ function Home() {
         </nav>
         <div className="top-actions">
           <button className="mobile-menu" aria-label="Open navigation"><Menu size={20} /></button>
-          <button className="signin-button" type="button"><span className="google-g">G</span> Sign in</button>
+          <GoogleSignInButton />
         </div>
       </header>
 
