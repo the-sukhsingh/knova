@@ -1,16 +1,22 @@
 import { Link } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
+import type { LibrarySearch } from '#/lib/library-search'
 
-export function MobileNav() {
+export function MobileNav({ librarySearch }: { librarySearch?: LibrarySearch } = {}) {
   return (
-    <details className="mobile-navigation">
+    <details className="mobile-navigation" onKeyDown={(event) => {
+      if (event.key === 'Escape' && event.currentTarget.open) {
+        event.currentTarget.open = false
+        event.currentTarget.querySelector('summary')?.focus()
+      }
+    }}>
       <summary><Menu size={18} absoluteStrokeWidth aria-hidden="true" /><span className="sr-only">Menu</span></summary>
       <nav aria-label="Mobile navigation" onClick={(event) => {
         if (event.target instanceof Element && event.target.closest('a')) {
           event.currentTarget.closest('details')?.removeAttribute('open')
         }
       }}>
-        <a href="/#library">Library</a>
+        <Link to="/" search={librarySearch ?? {}} hash="library">Library</Link>
         <a href="/#how-it-works">How it works</a>
         <a href="/#contributors">Contributors</a>
         <Link to="/review">Editor desk</Link>
