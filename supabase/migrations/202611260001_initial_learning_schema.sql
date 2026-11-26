@@ -37,7 +37,7 @@ create table public.lessons (
 create table public.lesson_revisions (
   id uuid primary key default gen_random_uuid(),
   lesson_id uuid not null references public.lessons (id) on delete cascade,
-  author_id uuid not null references public.profiles (id) on delete restrict,
+  author_id uuid references public.profiles (id) on delete set null,
   version integer not null check (version > 0),
   content jsonb not null,
   status public.revision_status not null default 'draft',
