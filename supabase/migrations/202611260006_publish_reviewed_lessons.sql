@@ -72,9 +72,10 @@ begin
     if jsonb_array_length(p_published_content -> 'sections') = 0 or exists (
       select 1 from jsonb_array_elements(p_published_content -> 'sections') as item(section)
       where jsonb_typeof(item.section) <> 'object'
+        or jsonb_typeof(item.section -> 'kind') is distinct from 'string'
         or coalesce(item.section ->> 'kind', '') not in ('paragraph', 'heading', 'callout', 'quiz')
-        or (item.section ->> 'kind' = 'quiz' and (nullif(item.section ->> 'prompt', '') is null or nullif(item.section ->> 'answer', '') is null))
-        or (item.section ->> 'kind' <> 'quiz' and nullif(item.section ->> 'text', '') is null)
+        or (item.section ->> 'kind' = 'quiz' and (jsonb_typeof(item.section -> 'prompt') is distinct from 'string' or nullif(item.section ->> 'prompt', '') is null or jsonb_typeof(item.section -> 'answer') is distinct from 'string' or nullif(item.section ->> 'answer', '') is null))
+        or (item.section ->> 'kind' <> 'quiz' and (jsonb_typeof(item.section -> 'text') is distinct from 'string' or nullif(item.section ->> 'text', '') is null))
     ) then
       raise exception 'A complete lesson with valid sections is required to publish' using errcode = '22023';
     end if;

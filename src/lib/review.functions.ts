@@ -29,8 +29,11 @@ export const reviewLessonSuggestion = createServerFn({ method: 'POST' })
     if (input.decision === 'accepted') {
       if (!input.publishedContent || !Array.isArray(input.publishedContent.sections) || input.publishedContent.sections.length === 0) throw new Error('Add a complete lesson before publishing.')
       for (const section of input.publishedContent.sections) {
-        if (!['paragraph', 'heading', 'callout', 'quiz'].includes(section.kind ?? '')) throw new Error('Lesson section type is invalid.')
-        if (section.kind === 'quiz' ? !section.prompt?.trim() || !section.answer?.trim() : !section.text?.trim()) throw new Error('Lesson sections cannot be empty.')
+        const kind = section.kind
+        if (typeof kind !== 'string' || !['paragraph', 'heading', 'callout', 'quiz'].includes(kind)) throw new Error('Lesson section type is invalid.')
+        if (kind === 'quiz') {
+          if (typeof section.prompt !== 'string' || !section.prompt.trim() || typeof section.answer !== 'string' || !section.answer.trim()) throw new Error('Quiz sections need a prompt and answer.')
+        } else if (typeof section.text !== 'string' || !section.text.trim()) throw new Error('Lesson sections cannot be empty.')
       }
     }
     return { ...input, note: input.note.trim() }

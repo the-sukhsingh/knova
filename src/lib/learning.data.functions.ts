@@ -22,8 +22,9 @@ type RawLesson = {
 function validSections(value: unknown): value is RawSection[] {
   if (!Array.isArray(value) || value.length === 0) return false
   return value.every((item) => {
-    if (typeof item !== 'object' || item === null || !('kind' in item)) return false
-    return 'text' in item || ('prompt' in item && 'answer' in item)
+    if (typeof item !== 'object' || item === null || !('kind' in item) || typeof item.kind !== 'string') return false
+    if (item.kind === 'quiz') return 'prompt' in item && typeof item.prompt === 'string' && 'answer' in item && typeof item.answer === 'string'
+    return ['paragraph', 'heading', 'callout'].includes(item.kind) && 'text' in item && typeof item.text === 'string'
   })
 }
 
