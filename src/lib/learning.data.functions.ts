@@ -84,3 +84,20 @@ export const getPublishedLesson = createServerFn({ method: 'GET' })
       ?? starterLessons.find((lesson) => lesson.slug === slug)
       ?? null
   })
+
+export type LeaderboardEntry = {
+  rank_position: number
+  display_name: string
+  avatar_url: string | null
+  points: number
+  accepted_suggestions: number
+  reviews_completed: number
+}
+
+export const getContributorLeaderboard = createServerFn({ method: 'GET' }).handler(async () => {
+  const supabase = createSupabaseServerClient()
+  if (!supabase) return [] as LeaderboardEntry[]
+  const { data, error } = await supabase.rpc('get_public_contributor_leaderboard')
+  if (error || !data) return [] as LeaderboardEntry[]
+  return data as LeaderboardEntry[]
+})
