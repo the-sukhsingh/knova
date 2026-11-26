@@ -51,7 +51,15 @@ Flagsmith experimentation requires event collection and a connected experiment w
 
 ## Database model
 
-The migrations define profiles, courses, lessons, immutable lesson revisions, source links, reader feedback, revision votes, reading events, reputation events, RLS policies, reviewer helpers, and authenticated RPCs for feedback and revision proposals. Initial lesson copy in the current UI is static starter content in `src/data/lessons.ts`; it matches the seeded revision IDs so the MVP can be browsed before dynamic lesson reads are connected.
+The migrations define profiles, courses, lessons, lesson revisions, source links, reader feedback, reading events, reputation events, RLS policies, reviewer helpers, public lesson statistics, and authenticated RPCs for proposals and editorial review. Published lesson content and the weekly leaderboard load from Supabase; starter content is the fallback when the database is unavailable.
+
+After a reviewer has signed in once, a project owner can grant reviewer access from the Supabase SQL editor:
+
+```sql
+update public.profiles set role = 'reviewer' where id = '<reviewer-auth-user-uuid>';
+```
+
+Reviewers use `/review` to accept or decline suggestions. An accepted suggestion earns contributor points; a completed review earns reviewer points. Acceptance does not publish the suggestion as lesson copy: an editor still updates the lesson revision separately. The public leaderboard shows reputation activity from the last seven days.
 
 ## Architecture artifacts
 
