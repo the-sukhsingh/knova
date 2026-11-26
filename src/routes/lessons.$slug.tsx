@@ -90,7 +90,7 @@ function LessonPage() {
     <main className="site-frame lesson-page">
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>commonroom<span className="brand-period">.</span></span></Link>
-        <nav className="main-nav" aria-label="Main navigation"><Link to="/" className="nav-active">Library</Link><a href="/#how-it-works">How it works</a><a href="/#contributors">Contributors</a></nav>
+        <nav className="main-nav" aria-label="Main navigation"><Link to="/" className="nav-active">Library</Link><a href="/#how-it-works">How it works</a><a href="/#contributors">Contributors</a><Link to="/review">Editor desk</Link></nav>
         <GoogleSignInButton />
       </header>
 

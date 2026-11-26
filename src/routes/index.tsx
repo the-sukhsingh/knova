@@ -52,6 +52,7 @@ function Home() {
           <a className="nav-active" href="#library">Library</a>
           <a href="#how-it-works">How it works</a>
           <a href="#contributors">Contributors</a>
+          <Link to="/review">Editor desk</Link>
         </nav>
         <div className="top-actions">
           <button className="mobile-menu" aria-label="Open navigation"><Menu size={20} /></button>
