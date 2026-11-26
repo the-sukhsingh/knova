@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft, BookOpenCheck, Check, CircleHelp, Save, ShieldCheck } from 'lucide-react'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
+import { MobileNav } from '#/components/mobile-nav'
 import { getMyProfile, updateMyProfile } from '#/lib/profile.functions'
 
 export const Route = createFileRoute('/profile')({
@@ -42,7 +43,7 @@ function ProfilePage() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>commonroom<span className="brand-period">.</span></span></Link>
         <nav className="main-nav" aria-label="Main navigation"><Link to="/">Library</Link><Link to="/review">Editor desk</Link><Link to="/profile" className="nav-active">Profile</Link></nav>
-        <GoogleSignInButton />
+        <div className="top-actions"><MobileNav /><GoogleSignInButton /></div>
       </header>
 
       <section className="profile-panel">
