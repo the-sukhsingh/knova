@@ -18,6 +18,7 @@ type ReviewInput = {
   revisionId: string
   decision: 'accepted' | 'rejected'
   note: string
+  publishedContent: { sections: Array<Record<string, string>> } | null
 }
 
 export const reviewLessonSuggestion = createServerFn({ method: 'POST' })
@@ -25,6 +26,13 @@ export const reviewLessonSuggestion = createServerFn({ method: 'POST' })
     if (!/^[0-9a-f-]{36}$/i.test(input.revisionId)) throw new Error('Invalid suggestion.')
     if (input.decision !== 'accepted' && input.decision !== 'rejected') throw new Error('Invalid review decision.')
     if (input.note.length > 800) throw new Error('Review notes must be 800 characters or fewer.')
+    if (input.decision === 'accepted') {
+      if (!input.publishedContent || !Array.isArray(input.publishedContent.sections) || input.publishedContent.sections.length === 0) throw new Error('Add a complete lesson before publishing.')
+      for (const section of input.publishedContent.sections) {
+        if (!['paragraph', 'heading', 'callout', 'quiz'].includes(section.kind ?? '')) throw new Error('Lesson section type is invalid.')
+        if (section.kind === 'quiz' ? !section.prompt?.trim() || !section.answer?.trim() : !section.text?.trim()) throw new Error('Lesson sections cannot be empty.')
+      }
+    }
     return { ...input, note: input.note.trim() }
   })
   .handler(async ({ data }) => {
@@ -38,6 +46,7 @@ export const reviewLessonSuggestion = createServerFn({ method: 'POST' })
       p_revision_id: data.revisionId,
       p_decision: data.decision,
       p_review_note: data.note || null,
+      p_published_content: data.publishedContent,
     })
     if (error?.code === '42501') return { status: 'forbidden' as const }
     if (error) return { status: 'error' as const }
