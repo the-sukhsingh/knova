@@ -28,7 +28,7 @@ function validSections(value: unknown): value is RawSection[] {
   })
 }
 
-function normalizeLesson(row: RawLesson, stats?: { helpful_percent: number; edit_count: number }): Lesson | null {
+function normalizeLesson(row: RawLesson, stats?: { helpful_percent: number; edit_count: number }, contributorName?: string): Lesson | null {
   const revision = row.active_revision
   const sections = revision?.content?.sections
   if (!revision || !validSections(sections)) return null
@@ -43,7 +43,7 @@ function normalizeLesson(row: RawLesson, stats?: { helpful_percent: number; edit
     summary: row.summary,
     helpfulPercent: stats?.helpful_percent ?? 0,
     revisionCount: stats?.edit_count ?? Math.max(revision.version - 1, 0),
-    contributor: starter?.contributor ?? 'Commonroom editors',
+    contributor: contributorName ?? starter?.contributor ?? 'Commonroom editors',
     accent: starter?.accent ?? 'citrus',
     experiment: starter?.experiment,
     sections,
@@ -55,14 +55,16 @@ export const getPublishedLessons = createServerFn({ method: 'GET' }).handler(asy
   const supabase = createSupabaseServerClient()
   if (!supabase) return { lessons: starterLessons, source: 'starter' as const }
 
-  const [{ data, error }, { data: statRows }] = await Promise.all([
+  const [{ data, error }, { data: statRows }, { data: creditRows }] = await Promise.all([
     supabase.from('lessons').select('id, slug, title, subject, level, read_minutes, summary, active_revision:lesson_revisions!lessons_active_revision_fk(id, version, content, sources(label, source_type, url, position))').not('active_revision_id', 'is', null).order('created_at'),
     supabase.rpc('get_public_lesson_stats'),
+    supabase.rpc('get_public_lesson_credits'),
   ])
   if (error || !data?.length) return { lessons: starterLessons, source: 'starter' as const }
 
   const stats = new Map((statRows ?? []).map((row) => [row.lesson_id, row]))
-  const normalized = (data as unknown as RawLesson[]).map((row) => normalizeLesson(row, stats.get(row.id))).filter((lesson): lesson is Lesson => Boolean(lesson))
+  const credits = new Map((creditRows ?? []).map((row) => [row.lesson_id, row.contributor_name]))
+  const normalized = (data as unknown as RawLesson[]).map((row) => normalizeLesson(row, stats.get(row.id), credits.get(row.id))).filter((lesson): lesson is Lesson => Boolean(lesson))
   return normalized.length ? { lessons: normalized, source: 'supabase' as const } : { lessons: starterLessons, source: 'starter' as const }
 })
 
@@ -79,9 +81,13 @@ export const getPublishedLesson = createServerFn({ method: 'GET' })
       .select('id, slug, title, subject, level, read_minutes, summary, active_revision:lesson_revisions!lessons_active_revision_fk(id, version, content, sources(label, source_type, url, position))')
       .eq('slug', slug).not('active_revision_id', 'is', null).maybeSingle()
     if (error || !data) return starterLessons.find((lesson) => lesson.slug === slug) ?? null
-    const { data: statRows } = await supabase.rpc('get_public_lesson_stats')
+    const [{ data: statRows }, { data: creditRows }] = await Promise.all([
+      supabase.rpc('get_public_lesson_stats'),
+      supabase.rpc('get_public_lesson_credits'),
+    ])
     const stats = statRows?.find((row) => row.lesson_id === data.id)
-    return normalizeLesson(data as unknown as RawLesson, stats)
+    const contributorName = creditRows?.find((row) => row.lesson_id === data.id)?.contributor_name
+    return normalizeLesson(data as unknown as RawLesson, stats, contributorName)
       ?? starterLessons.find((lesson) => lesson.slug === slug)
       ?? null
   })
