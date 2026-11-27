@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUpRight, BookOpen, BookOpenCheck, Clock3, Cpu, Database, GitPullRequest, Globe, MessageSquare, Network, Search } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, Clock3, Cpu, Database, GitPullRequest, Globe, MessageSquare, Network, Search } from 'lucide-react'
 import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
 import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
@@ -57,21 +57,21 @@ function Home() {
         <section className="home-hero" aria-labelledby="home-title">
           <div className="site-frame home-hero-layout" data-featured={Boolean(featuredLesson)}>
             <div className="home-hero-copy">
-              <h1 id="home-title">Study the essentials.<br /><span>Improve the notes.</span></h1>
-              <p className="home-intro">Read short lessons on core university subjects. When something could be clearer, suggest an edit for the next reader.</p>
+              <p className="home-kicker">An open study library</p>
+              <h1 id="home-title">Understand the idea.<br /><span>Improve the explanation.</span></h1>
+              <p className="home-intro">Short, sourced lessons for what you’re studying. Read one, share what could be clearer, and help the next student.</p>
               <div className="home-hero-actions">
-                <a className="button-primary" href="#library">Browse lessons <ArrowDown size={16} absoluteStrokeWidth aria-hidden="true" /></a>
-                <a className="button-secondary" href="#how-it-works">How it works</a>
+                <a className="button-primary" href="#library">Explore the library <ArrowRight size={16} absoluteStrokeWidth aria-hidden="true" /></a>
               </div>
             </div>
             {featuredLesson && (
               <Link className="featured-lesson" to="/lessons/$slug" params={{ slug: featuredLesson.slug }}>
-                <span className="featured-lesson-label"><BookOpen size={16} aria-hidden="true" /> Featured lesson</span>
+                <span className="featured-lesson-label">Start with a lesson</span>
                 <h2>{featuredLesson.title}</h2>
                 <p>{featuredLesson.summary}</p>
                 <span className="featured-lesson-footer">
-                  <span>{featuredLesson.subject} · {featuredLesson.readMinutes} min</span>
-                  <ArrowUpRight size={18} absoluteStrokeWidth aria-hidden="true" />
+                  <span>{featuredLesson.subject} <span aria-hidden="true">·</span> {featuredLesson.readMinutes} min read</span>
+                  <span className="featured-lesson-action">Read lesson <ArrowRight size={15} absoluteStrokeWidth aria-hidden="true" /></span>
                 </span>
               </Link>
             )}
@@ -80,7 +80,7 @@ function Home() {
 
         <section id="library" className="site-frame home-library" aria-labelledby="library-title" tabIndex={-1}>
           <div className="home-library-heading">
-            <h2 id="library-title">Lesson library</h2>
+            <div><p className="home-kicker">Find your next idea</p><h2 id="library-title">Browse lessons</h2></div>
             <label className="library-search">
               <Search size={17} aria-hidden="true" />
               <input ref={searchInput} type="search" aria-label="Search lessons" placeholder="Search lessons" value={search} onChange={(event) => updateLibrarySearch({ ...librarySearch, q: event.target.value || undefined })} />
