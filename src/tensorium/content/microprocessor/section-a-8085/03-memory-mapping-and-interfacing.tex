@@ -1,0 +1,160 @@
+\section{Memory Mapping and Interfacing in 8085}
+
+The 8085 microprocessor features a 16-bit address bus ($A_{15}-A_0$). Because each address bit can take the value of $0$ or $1$, the total number of unique byte addresses generated is:
+
+\[
+N_{\text{addresses}} = 2^{16} = 65,536\text{ locations} = 64\text{ Kilobytes (KB)}
+\]
+
+Every unique address points to an 8-bit (1-byte) storage register in memory or an I/O device.
+
+\subsection{Memory Chip Capacity and Line Requirements}
+
+Semiconductor memory chips are organized as an array of words, where each word is 8 bits (1 byte) wide. To select any individual word inside a chip of size $M$ bytes, the chip requires $k$ address pins, where:
+
+\[
+M = 2^k \implies k = \log_2(M)
+\]
+
+\begin{itemize}
+  \item A $2\text{ KB}$ EPROM (e.g., Intel 2716) contains $2048$ bytes. It requires $k = \log_2(2048) = 11$ address lines ($A_0-A_{10}$).
+  \item An $8\text{ KB}$ SRAM (e.g., Intel 6264) contains $8192$ bytes. It requires $k = \log_2(8192) = 13$ address lines ($A_0-A_{12}$).
+\end{itemize}
+
+When interfacing a $2\text{ KB}$ chip to the 8085's 16 address lines, the lower 11 lines ($A_0-A_{10}$) connect directly to the memory chip to select internal cells. The remaining higher-order lines ($A_{11}-A_{15}$) connect to decoding logic to generate the active-low Chip Select ($\overline{CS}$) strobe.
+
+\subsection{Address Decoding Schemes}
+
+Two primary decoding techniques are used in microprocessor systems:
+
+\begin{enumerate}
+  \item \textbf{Absolute (Full) Decoding:} All unused high-order address lines are decoded using logic gates or a decoder IC (such as the \textbf{74LS138} 3-to-8 decoder). Each memory location has one, and only one, unique address. No shadow or foldback addresses exist.
+  \item \textbf{Partial (Linear) Decoding:} Only a subset of higher-order address lines are decoded, or individual address lines are connected directly to chip select inputs. While this saves decoder hardware in small systems, it produces \textbf{shadow addresses (foldback memory)}, where the same physical memory cell appears at multiple logical addresses.
+\end{enumerate}
+
+\begin{note}{warning}{Foldback Memory Hazard}
+In partial decoding with two unused address lines ($A_{15}, A_{14}$ floating/don't-care), each physical memory location repeats $2^2 = 4$ times across the 64 KB space. If software inadvertently writes to a shadow address, it overwrites the original memory data.
+\end{note}
+
+\subsection{Address Decoding with the 74LS138 Decoder}
+
+The 74LS138 is a 3-line-to-8-line active-low decoder. It features three enable inputs ($G_1$ active-high, $\overline{G_{2A}}$ and $\overline{G_{2B}}$ active-low) and three select inputs ($A, B, C$):
+
+\begin{itemize}
+  \item Inputs $A, B, C$ are tied to address lines $A_{11}, A_{12}, A_{13}$.
+  \item Enable $\overline{G_{2A}}$ and $\overline{G_{2B}}$ connect to $A_{14}$ and $A_{15}$ through invert/NOR gating.
+  \item Output lines $\overline{Y_0}$ through $\overline{Y_7}$ go low one at a time to drive the $\overline{CS}$ pins of up to eight $2\text{ KB}$ memory blocks:
+\end{itemize}
+
+\sketch{/diagrams/8085-memory-mapping-138.svg}{Fig 3.1: Complete Memory Interfacing Scheme using 74LS138 3-to-8 Line Decoder}
+
+\[
+\begin{array}{|c|c|c|}
+\hline
+\text{Decoder Output} & \text{Binary Range } (A_{15}-A_0) & \text{Hexadecimal Address Range} \\
+\hline
+\overline{Y_0} & 0000\,0000\,0000\,0000 \text{ to } 0000\,0111\,1111\,1111 & 0000\text{H} - 07\text{FFH } (2\text{ KB EPROM}) \\
+\overline{Y_1} & 0000\,1000\,0000\,0000 \text{ to } 0000\,1111\,1111\,1111 & 0800\text{H} - 0\text{FFFH } (2\text{ KB RAM}) \\
+\overline{Y_2} & 0001\,0000\,0000\,0000 \text{ to } 0001\,0111\,1111\,1111 & 1000\text{H} - 17\text{FFH} \\
+\overline{Y_3} & 0001\,1000\,0000\,0000 \text{ to } 0001\,1111\,1111\,1111 & 1800\text{H} - 1\text{FFFH} \\
+\hline
+\end{array}
+\]
+
+\begin{widget}{memory-mapping}
+\end{widget}
+
+\subsection{Memory-Mapped I/O vs. I/O-Mapped I/O}
+
+The 8085 supports two distinct architectures for communicating with peripheral interface devices:
+
+\[
+\begin{array}{|l|l|l|}
+\hline
+\textbf{Feature} & \textbf{Memory-Mapped I/O} & \textbf{I/O-Mapped I/O (Peripheral-Mapped)} \\
+\hline
+\text{Address Bus Width} & 16\text{-bit address } (A_{15}-A_0) & 8\text{-bit address } (A_7-A_0 \text{ duplicated on } A_{15}-A_8) \\
+\hline
+\text{Maximum Devices} & \text{Shared with } 64\text{ KB memory space} & 2^8 = 256\text{ input ports and } 256\text{ output ports} \\
+\hline
+\text{Control Signals} & \overline{MEMR} \text{ and } \overline{MEMW} & \overline{IOR} \text{ and } \overline{IOW} \text{ (qualified by } IO/\overline{M}=1) \\
+\hline
+\text{Instructions Used} & \text{Any memory instruction: } \texttt{MOV, LDA, STA, ADD M} & \text{Dedicated instructions only: } \texttt{IN port} \text{ and } \texttt{OUT port} \\
+\hline
+\text{Data Transfer} & \text{Between any register and device} & \text{Exclusively through Accumulator } (A) \\
+\hline
+\text{Execution Cycles} & \text{Typically } 10\text{ to } 13\text{ clock states} & \text{Strictly } 10\text{ clock states } (3 \text{ machine cycles}) \\
+\hline
+\text{Hardware Cost} & \text{More decoding gates (16 lines)} & \text{Fewer decoding gates (8 lines)} \\
+\hline
+\end{array}
+\]
+
+\subsection{Design Case Study: Interfacing 1 KB EPROM and 2 KB RAM to 8085}
+
+A complete memory subsystem requires interfacing both non-volatile program memory (EPROM) and volatile data memory (SRAM) to the demultiplexed system bus.
+
+\subsubsection{1. Specifications and Address Allocation}
+\begin{itemize}
+  \item \textbf{1 KB EPROM ($2708 / 2716$):} Memory range allocated: $2000\text{H}-23\text{FFH}$.
+    \begin{itemize}
+      \item Capacity: $1024 \times 8 \text{ bits} = 2^{10} \text{ bytes}$.
+      \item Address lines required for internal selection: $10$ lines ($A_9-A_0$).
+      \item Address lines available for chip selection ($\overline{CS}$): $6$ lines ($A_{15}-A_{10}$).
+    \end{itemize}
+  \item \textbf{2 KB RAM ($6116$):} Memory range allocated: $0000\text{H}-07\text{FFH}$.
+    \begin{itemize}
+      \item Capacity: $2048 \times 8 \text{ bits} = 2^{11} \text{ bytes}$.
+      \item Address lines required for internal selection: $11$ lines ($A_{10}-A_0$).
+      \item Address lines available for chip selection ($\overline{CS}$): $5$ lines ($A_{15}-A_{11}$).
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{2. Memory Address Map and Decoding Truth Table}
+
+\[
+\begin{array}{|l|cccccccccccccccc|}
+\hline
+\textbf{Device} & A_{15} & A_{14} & A_{13} & A_{12} & A_{11} & A_{10} & A_9 & A_8 & A_7 & A_6 & A_5 & A_4 & A_3 & A_2 & A_1 & A_0 \\
+\hline
+\text{RAM Start (0000H)} & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+\text{RAM End (07FFH)}   & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+\hline
+\text{EPROM Start (2000H)} & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+\text{EPROM End (23FFH)}   & 0 & 0 & 1 & 0 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+\hline
+\end{array}
+\]
+
+\subsubsection{3. Chip Select Boolean Logic}
+\begin{itemize}
+  \item For the \textbf{2 KB RAM}, active when $A_{15}=0, A_{14}=0, A_{13}=0, A_{12}=0, A_{11}=0$.
+    \[
+    \overline{CS}_{\text{RAM}} = A_{15} + A_{14} + A_{13} + A_{12} + A_{11}
+    \]
+  \item For the \textbf{1 KB EPROM}, active when $A_{15}=0, A_{14}=0, A_{13}=1, A_{12}=0, A_{11}=0, A_{10}=0$.
+    \[
+    \overline{CS}_{\text{EPROM}} = A_{15} + A_{14} + \overline{A_{13}} + A_{12} + A_{11} + A_{10}
+    \]
+\end{itemize}
+
+\subsubsection{4. Bus Demultiplexing and Control Signal Generation}
+\begin{enumerate}
+  \item \textbf{74LS373 Octal Latch:} Inputs $1D-8D$ connect to $AD_7-AD_0$. The latch enable ($G$) connects to \textbf{ALE}. When ALE is high, $AD_7-AD_0$ contains address information; on the falling edge of ALE, lines $A_7-A_0$ are latched for the remainder of the machine cycle.
+  \item \textbf{Control Signal Logic (using 74LS138 or OR gates):}
+    \begin{itemize}
+      \item $\overline{\text{MEMR}} = IO/\overline{M} + \overline{RD}$ (connected to $\overline{OE}$ of EPROM and RAM)
+      \item $\overline{\text{MEMW}} = IO/\overline{M} + \overline{WR}$ (connected to $\overline{WE}$ of RAM)
+      \item $\overline{\text{IOR}} = \overline{IO/\overline{M}} + \overline{RD}$
+      \item $\overline{\text{IOW}} = \overline{IO/\overline{M}} + \overline{WR}$
+    \end{itemize}
+\end{enumerate}
+
+\begin{check}{Address Line Calculation}
+A microprocessor system uses an $8\text{ KB}$ SRAM chip mapped starting at address $8000\text{H}$. What is its ending hexadecimal address?
+\item $87\text{FFH}$
+\item $8\text{FFFH}$
+\item $9\text{FFFH}$ [correct]
+\item $\text{A}000\text{H}$
+\explanation{An 8 KB memory block spans 8192 bytes = 2000H locations. The offset ranges from 0000H to 1FFFH. Adding the base address: 8000H + 1FFFH = 9FFFH.}
+\end{check}

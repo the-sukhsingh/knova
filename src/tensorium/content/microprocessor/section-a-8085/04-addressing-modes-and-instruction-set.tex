@@ -1,0 +1,148 @@
+\section{Addressing Modes and Instruction Set of 8085}
+
+An instruction is a binary command given to the microprocessor to perform a specific task on given data. In 8085 assembly language, each instruction consists of two parts:
+
+\begin{enumerate}
+  \item \textbf{Opcode (Operation Code):} The binary pattern or mnemonic that specifies the task to be performed (e.g., \texttt{MOV}, \texttt{ADD}, \texttt{JMP}).
+  \item \textbf{Operand:} The data, register, or memory address upon which the opcode operates.
+\end{enumerate}
+
+\subsection{Instruction Formats by Byte Size}
+
+Instructions in the 8085 are classified into three types based on memory footprint:
+
+\begin{itemize}
+  \item \textbf{One-Byte Instructions:} The opcode and operand are encoded together in a single 8-bit byte.
+  \begin{itemize}
+    \item \texttt{MOV A, B} $\rightarrow$ Opcode: $78\text{H}$ (1 byte)
+    \item \texttt{ADD C} $\rightarrow$ Opcode: $81\text{H}$ (1 byte)
+    \item \texttt{CMA} $\rightarrow$ Opcode: $2\text{F}\text{H}$ (1 byte)
+  \end{itemize}
+
+  \item \textbf{Two-Byte Instructions:} The first byte represents the opcode, and the second byte specifies 8-bit immediate data or an 8-bit port address.
+  \begin{itemize}
+    \item \texttt{MVI A, 45H} $\rightarrow$ Byte 1: $3\text{E}\text{H}$ (Opcode), Byte 2: $45\text{H}$ (Data)
+    \item \texttt{IN 80H} $\rightarrow$ Byte 1: $\text{DB}\text{H}$ (Opcode), Byte 2: $80\text{H}$ (Port address)
+  \end{itemize}
+
+  \item \textbf{Three-Byte Instructions:} The first byte is the opcode, followed by a 16-bit address or 16-bit constant. In 8085 little-endian storage, the low-order byte is stored first, followed by the high-order byte.
+  \begin{itemize}
+    \item \texttt{LDA 2050H} $\rightarrow$ Byte 1: $3\text{A}\text{H}$ (Opcode), Byte 2: $50\text{H}$ (Low Address), Byte 3: $20\text{H}$ (High Address)
+    \item \texttt{LXI H, 3000H} $\rightarrow$ Byte 1: $21\text{H}$ (Opcode), Byte 2: $00\text{H}$ (Low Data), Byte 3: $30\text{H}$ (High Data)
+  \end{itemize}
+\end{itemize}
+
+\subsection{The Five Addressing Modes}
+
+The term \textit{addressing mode} refers to the method by which the operand of an instruction is specified. The 8085 features five primary addressing modes:
+
+\begin{enumerate}
+  \item \textbf{Immediate Addressing Mode:} The operand data is specified directly within the instruction itself.
+  \begin{code}{assembly}
+MVI A, 25H    ; Load 8-bit literal 25H directly into register A
+LXI H, 2050H  ; Load 16-bit literal 2050H into HL register pair
+ADI 05H       ; Add 05H immediately to the Accumulator
+  \end{code}
+
+  \item \textbf{Register Addressing Mode:} The operand resides in one of the internal registers ($A, B, C, D, E, H, L$). Data moves between registers without accessing memory.
+  \begin{code}{assembly}
+MOV A, B      ; Copy contents of register B into register A
+ADD C         ; Add contents of register C to Accumulator
+XRA D         ; Exclusive-OR register D with Accumulator
+  \end{code}
+
+  \item \textbf{Direct Addressing Mode:} The 16-bit memory address containing the operand is explicitly provided in the second and third bytes of the instruction.
+  \begin{code}{assembly}
+LDA 2500H     ; Load Accumulator with data stored at memory address 2500H
+STA 3000H     ; Store Accumulator contents into memory address 3000H
+LHLD 4000H    ; Load register L from [4000H] and register H from [4001H]
+  \end{code}
+
+  \item \textbf{Register Indirect Addressing Mode:} The address of the memory operand is held in a 16-bit register pair ($HL, BC,$ or $DE$). The instruction references the memory location through the pointer.
+  \begin{code}{assembly}
+MOV A, M      ; Copy byte from memory address pointed to by [HL] into A
+STAX B        ; Store Accumulator into memory address pointed to by [BC]
+LDAX D        ; Load Accumulator from memory address pointed to by [DE]
+  \end{code}
+
+  \sketch{/diagrams/8085-memory-pointer-hl.svg}{Fig 4.1: Indirect Memory Addressing Mechanism via Composite 16-Bit [HL] Pointer}
+
+  \item \textbf{Implicit (Implied) Addressing Mode:} The operand is implicit in the definition of the opcode; no separate operand field is specified.
+  \begin{code}{assembly}
+CMA           ; Complement the Accumulator (A = NOT A)
+RAL           ; Rotate Accumulator Left through Carry
+STC           ; Set Carry Flag to 1
+EI            ; Enable hardware interrupts
+  \end{code}
+\end{enumerate}
+
+\subsection{Instruction Classification by Function}
+
+The 8085's 74 instructions divide into five functional groups:
+
+\subsubsection{1. Data Transfer Group}
+Copies data from source to destination without modifying CPU flags:
+\begin{itemize}
+  \item \texttt{MOV r1, r2} and \texttt{MOV r, M} / \texttt{MOV M, r}
+  \item \texttt{MVI r, data} and \texttt{MVI M, data}
+  \item \texttt{LXI rp, data16} (Loads 16-bit immediate value into register pair $BC, DE, HL,$ or $SP$)
+  \item \texttt{LDA addr} and \texttt{STA addr}
+  \item \texttt{LHLD addr} and \texttt{SHLD addr} (Direct loading/storing of the $HL$ pair)
+  \item \texttt{XCHG} (Exchanges $HL$ with $DE$ contents in a single machine cycle)
+  \item \texttt{SPHL} (Copies $HL$ into Stack Pointer) and \texttt{PCHL} (Jumps to address in $HL$)
+\end{itemize}
+
+\subsubsection{2. Arithmetic Group}
+Performs addition, subtraction, increment, decrement, and BCD conversion:
+\begin{itemize}
+  \item \texttt{ADD r} / \texttt{ADD M} (Adds register or memory to Accumulator)
+  \item \texttt{ADC r} (Add with Carry: $A \leftarrow A + r + CY$)
+  \item \texttt{SUB r} (Subtract: $A \leftarrow A - r$, uses two's complement internally)
+  \item \texttt{SBB r} (Subtract with Borrow: $A \leftarrow A - r - CY$)
+  \item \texttt{INR r} / \texttt{DCR r} (Increment/Decrement 8-bit register, affects $S, Z, AC, P$ but \textbf{not} $CY$)
+  \item \texttt{INX rp} / \texttt{DCX rp} (Increment/Decrement 16-bit register pair, affects \textbf{no flags})
+  \item \texttt{DAD rp} (Double Add: adds register pair to $HL$, setting only $CY$ if overflow exceeds 16 bits)
+  \item \texttt{DAA} (Decimal Adjust Accumulator): Adjusts 8-bit binary sum into two 4-bit Packed BCD digits:
+  \begin{itemize}
+    \item If the lower nibble ($D_3-D_0$) exceeds $9$ or if $AC = 1$, adds $06\text{H}$ to Accumulator.
+    \item If the upper nibble ($D_7-D_4$) exceeds $9$ or if $CY = 1$, adds $60\text{H}$ to Accumulator.
+  \end{itemize}
+\end{itemize}
+
+\subsubsection{3. Logical Group}
+Performs bitwise logic, rotation, and comparisons:
+\begin{itemize}
+  \item \texttt{ANA r} / \texttt{ANI data} (Bitwise AND: sets $AC=1$, clears $CY=0$)
+  \item \texttt{ORA r} / \texttt{ORI data} (Bitwise OR: clears both $AC$ and $CY$)
+  \item \texttt{XRA r} / \texttt{XRI data} (Bitwise XOR: clears both $AC$ and $CY$; \texttt{XRA A} zeroes the Accumulator in 1 byte, 4T states)
+  \item \texttt{CMP r} / \texttt{CPI data} (Compares by subtracting operand from $A$ without saving result):
+  \[
+  A < \text{operand} \implies CY=1, Z=0; \quad A = \text{operand} \implies Z=1, CY=0; \quad A > \text{operand} \implies CY=0, Z=0
+  \]
+  \item \texttt{RLC} (Rotate Left without carry bit in loop) vs. \texttt{RAL} (Rotate Left through 9-bit carry loop).
+\end{itemize}
+
+\subsubsection{4. Branching Group}
+Alters program sequential execution unconditionally or conditionally based on flag flip-flops:
+\begin{itemize}
+  \item \textbf{Unconditional:} \texttt{JMP addr}, \texttt{CALL addr}, \texttt{RET}
+  \item \textbf{Conditional Jump:} \texttt{JZ} (Jump if Zero, $Z=1$), \texttt{JNZ} ($Z=0$), \texttt{JC} (Jump if Carry, $CY=1$), \texttt{JNC} ($CY=0$), \texttt{JP} (Positive, $S=0$), \texttt{JM} (Minus, $S=1$), \texttt{JPE} (Parity Even, $P=1$), \texttt{JPO} (Parity Odd, $P=0$).
+\end{itemize}
+
+\subsubsection{5. Machine Control Group}
+Controls processor execution and interrupts:
+\begin{itemize}
+  \item \texttt{NOP} (No Operation, consumes 4 clock states)
+  \item \texttt{HLT} (Halts CPU; exits only on Reset or Interrupt)
+  \item \texttt{EI} (Enable Interrupts) and \texttt{DI} (Disable Interrupts)
+  \item \texttt{SIM} (Set Interrupt Mask) and \texttt{RIM} (Read Interrupt Mask)
+\end{itemize}
+
+\begin{check}{Addressing Mode Identification}
+Which addressing mode does the instruction \texttt{STAX D} utilize?
+\item Direct Addressing Mode
+\item Register Indirect Addressing Mode [correct]
+\item Register Addressing Mode
+\item Immediate Addressing Mode
+\explanation{STAX D stores the contents of the Accumulator into the memory location addressed by the 16-bit pointer stored in register pair DE. Because the memory address is held inside a register pair, it is Register Indirect Addressing.}
+\end{check}
