@@ -7,5 +7,6 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey)
 
 export function createSupabaseBrowserClient() {
   if (!supabaseUrl || !supabaseKey) return null
-  return createBrowserClient(supabaseUrl, supabaseKey)
+  // /auth exchanges PKCE codes explicitly, including password recovery links.
+  return createBrowserClient(supabaseUrl, supabaseKey, { auth: { detectSessionInUrl: false } })
 }
