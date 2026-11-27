@@ -14,6 +14,8 @@ For a new Commonroom project:
    learning tables, seed lessons, profile trigger, row policies, public views,
    submission/review functions, and leaderboard settings. Do not apply them again
    to a database where they have already been installed.
+   The portion trial feature also requires `supabase/content-rollouts.sql`;
+   see `CONTENT_ROLLOUT.md` for its schema and Flagsmith setup.
 3. Run the security advisors and verify the resulting tables and policies.
 4. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and
    `VITE_SUPABASE_PUBLISHABLE_KEY` from that project. Keep server secret keys out of
