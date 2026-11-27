@@ -9,6 +9,7 @@
     "dev": "vite dev --port 3000",
     "generate-routes": "vite build",
     "build": "vite build",
+    "test:rollouts": "node --test tests/content-rollout.test.mjs tests/flagsmith-server.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
