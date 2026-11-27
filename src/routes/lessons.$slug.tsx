@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpenCheck, Check, ChevronRight, CircleHelp, Clock3, PencilLine, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpenCheck, ChevronRight, CircleHelp, Clock3, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
 import { MobileNav } from '#/components/mobile-nav'
 import { getPublishedLesson, getPublishedLessons } from '#/lib/learning.data.functions'
-import { submitLessonFeedback, submitLessonProposal } from '#/lib/learning.functions'
+import { submitLessonFeedback } from '#/lib/learning.functions'
 import { flushLearningEvents, initializeFlagsmith, trackLearningEvent } from '#/lib/flagsmith-client'
 import { createSupabaseBrowserClient } from '#/lib/supabase/client'
 import { validateLibrarySearch } from '#/lib/library-search'
@@ -13,6 +13,7 @@ import '../tensorium-design.css'
 import workspaceCss from '../tensorium/workspace.css?url'
 import { ALL_UP_CHAPTERS } from '../tensorium/lib/content-service'
 import { DocumentCompiler } from '../tensorium/lib/document-compiler'
+import { AnchoredSuggestions } from '../components/anchored-suggestions'
 import { ReferenceWorkspace } from '../tensorium/reference/workspace'
 import { getSubjectBySlug } from '../tensorium/reference/data/mock'
 
@@ -55,36 +56,7 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
   const [feedbackMessage, setFeedbackMessage] = useState('')
   const [feedbackPending, setFeedbackPending] = useState(false)
   const [feedbackNeedsSignIn, setFeedbackNeedsSignIn] = useState(false)
-  const [proposalKind, setProposalKind] = useState('Rewrite a section')
-  const [proposal, setProposal] = useState('')
-  const [proposalStatus, setProposalStatus] = useState<'idle' | 'sending' | 'submitted' | 'demo' | 'sign-in' | 'invalid' | 'error'>('idle')
   const [experimentVariant, setExperimentVariant] = useState<string | null>(null)
-  const draftKey = `commonroom-draft:${lesson.slug}`
-
-  useEffect(() => {
-    try {
-      const saved = window.sessionStorage.getItem(draftKey)
-      if (!saved) return
-      const draft = JSON.parse(saved)
-      if (typeof draft.note === 'string' && typeof draft.kind === 'string') {
-        setProposal(draft.note)
-        setProposalKind(draft.kind)
-      }
-    } catch {
-      // Storage is optional on browsers that block it.
-    }
-  }, [draftKey])
-
-  function updateDraft(kind: string, note: string) {
-    setProposalKind(kind)
-    setProposal(note)
-    try {
-      if (note) window.sessionStorage.setItem(draftKey, JSON.stringify({ kind, note }))
-      else window.sessionStorage.removeItem(draftKey)
-    } catch {
-      // The draft remains editable even when storage is unavailable.
-    }
-  }
 
   useEffect(() => {
     if (!lesson?.experiment) return
@@ -138,28 +110,6 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
     }
   }
 
-  async function submitProposal(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (proposal.trim().length < 12) {
-      setProposalStatus('invalid')
-      return
-    }
-    setProposalStatus('sending')
-    try {
-      const result = await submitLessonProposal({ data: { lessonSlug: lesson.slug, kind: proposalKind, note: proposal } })
-      if (result.status === 'submitted') {
-        setProposalStatus('submitted')
-        updateDraft(proposalKind, '')
-      } else if (result.status === 'sign-in-required') setProposalStatus('sign-in')
-      else if (result.status === 'not-configured') {
-        window.localStorage.setItem(`commonroom-proposal:${crypto.randomUUID()}`, JSON.stringify({ lessonSlug: lesson.slug, kind: proposalKind, note: proposal.trim(), savedAt: new Date().toISOString() }))
-        setProposalStatus('demo')
-        updateDraft(proposalKind, '')
-      } else setProposalStatus('error')
-    } catch {
-      setProposalStatus('error')
-    }
-  }
 
   return (
     <div className={embedded ? 'ws-embedded-reader lesson-design' : 'site-frame lesson-page lesson-design'}>
@@ -181,10 +131,11 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
           <nav className="lesson-jumps" aria-label="Lesson shortcuts">
             {lesson.sections.some((section) => section.kind === 'quiz') && <a href="#quick-check">Quick check</a>}
             {lesson.sources.length > 0 && <a href="#sources">Sources</a>}
-            <a href="#propose">Suggest an edit</a>
+
           </nav>
           </header>
 
+          <AnchoredSuggestions lessonSlug={lesson.slug} revisionId={lesson.revisionId}>
           {fullChapter ? (
             <div className="ws-lesson">
               <div className="ws-frame">
@@ -211,6 +162,8 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
           </div>
           )}
 
+          </AnchoredSuggestions>
+
           {lesson.sources.length > 0 && (
             <section id="sources" className="sources-panel" aria-labelledby="sources-title" tabIndex={-1}>
               <h2 id="sources-title">Sources and further reading</h2>
@@ -234,50 +187,15 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
           </section>
         </article>
 
-        <aside className="reader-rail" aria-label="About this lesson">
-          <div className="rail-card revision-card">
-            <div className="rail-card-heading"><PencilLine size={16} aria-hidden="true" /><strong>Help improve this lesson</strong></div>
-            <p>Suggest a clearer explanation, a new example, or a source correction.</p>
-            <a href="#propose" className="revision-cta">Suggest an edit <ArrowRight size={15} aria-hidden="true" /></a>
-          </div>
+        {experimentVariant && <aside className="reader-rail" aria-label="About this lesson">
           {experimentVariant && (
             <details className="rail-card reader-experiment">
               <summary>About this lesson version</summary>
               <p>You’re reading one version of an explanation. Quick check responses help compare how well the versions teach the concept.</p>
             </details>
           )}
-        </aside>
+        </aside>}
       </div>
-
-      <section id="propose" className="proposal-section" aria-labelledby="proposal-title" tabIndex={-1}>
-        <div className="proposal-intro">
-          <h2 id="proposal-title">Suggest an edit</h2>
-          <p>Tell the editors which part to change and how you’d make it clearer.</p>
-        </div>
-        <form className="proposal-form" onSubmit={submitProposal}>
-          <label htmlFor="proposal-kind">Type of edit</label>
-          <select id="proposal-kind" value={proposalKind} disabled={proposalStatus === 'sending'} onChange={(event) => updateDraft(event.target.value, proposal)}>
-            <option>Rewrite a section</option>
-            <option>Add an example</option>
-            <option>Suggest an illustration</option>
-            <option>Correct a source</option>
-          </select>
-          <label htmlFor="proposal-text">What would you change?</label>
-          <textarea id="proposal-text" value={proposal} readOnly={proposalStatus === 'sending'} onChange={(event) => {
-            updateDraft(proposalKind, event.target.value)
-            if (proposalStatus === 'invalid') setProposalStatus('idle')
-          }} minLength={12} maxLength={800} required rows={5} aria-invalid={proposalStatus === 'invalid' || undefined} aria-describedby={proposalStatus === 'invalid' ? 'proposal-length proposal-invalid' : 'proposal-length'} />
-          <div className="proposal-form-foot">
-            <span id="proposal-length">{proposal.length}/800 characters</span>
-            <button className="button-primary" type="submit" disabled={proposalStatus === 'sending'}>{proposalStatus === 'sending' ? 'Sending…' : 'Send for review'} <ArrowRight size={15} aria-hidden="true" /></button>
-          </div>
-          {proposalStatus === 'submitted' && <p className="proposal-success" role="status"><Check size={15} aria-hidden="true" /> Your suggestion is in the editor review queue.</p>}
-          {proposalStatus === 'demo' && <p className="proposal-success" role="status"><Check size={15} aria-hidden="true" /> Suggestion saved in this browser.</p>}
-          {proposalStatus === 'sign-in' && <div className="proposal-hint"><p role="status">Sign in with Google, then send your suggestion for review.</p><GoogleSignInButton /></div>}
-          {proposalStatus === 'invalid' && <p id="proposal-invalid" className="proposal-error" role="alert">Write at least 12 characters, excluding spaces at the start and end.</p>}
-          {proposalStatus === 'error' && <p className="proposal-error" role="status">We couldn’t send your suggestion. Please try again.</p>}
-        </form>
-      </section>
 
       <nav className="lesson-continue" aria-label="Continue learning">
         <Link to="/" search={librarySearch} hash="library" className="button-secondary"><ArrowLeft size={16} aria-hidden="true" /> Back to your results</Link>
