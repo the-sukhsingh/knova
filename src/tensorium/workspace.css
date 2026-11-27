@@ -258,6 +258,15 @@ header h1 {
 
 .ws-main { min-width: 0; padding: 40px var(--ws-gutter) 64px; }
 .ws-frame { width: 100%; max-width: var(--ws-frame); margin-inline: auto; }
+.ws-embedded-reader { width: 100%; max-width: var(--ws-frame); margin-inline: auto; color: var(--ws-ink); }
+.ws-embedded-reader .reader-layout { display: block; width: 100%; margin-bottom: 32px; }
+.ws-embedded-reader .reader-rail { position: static; margin-top: 32px; }
+.ws-embedded-reader .reader-title { font-family: var(--font-sans); color: var(--ws-ink); font-size: clamp(28px, 3vw, 42px); line-height: 1.2; letter-spacing: -.03em; }
+.ws-embedded-reader :is(.reader-deck, .reader-byline, .lesson-breadcrumb, .reader-prose) { color: var(--ws-subtle); }
+.ws-embedded-reader :is(.reader-prose h2, .reader-author strong) { color: var(--ws-ink); }
+.ws-embedded-reader .ws-reader { padding-inline: 0; }
+.ws-embedded-reader .ws-lesson { --ws-frame: 100%; }
+.ws-embedded-reader .proposal-section { max-width: 100%; }
 .workspace[data-focus="true"] .ws-layout { display: block; }
 .workspace[data-focus="true"] { --ws-toolbar-height: 0px; }
 .ws-focus-bar { display: flex; justify-content: flex-end; max-width: var(--ws-frame); margin: 0 auto 20px; }

@@ -461,7 +461,7 @@ export function Sidebar({ collapsed, onToggleCollapse, onNavigate }: SidebarProp
   const shouldReduceMotion = useReducedMotion()
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname.replace(/\/$/, '') })
-  const [, routeSlug] = pathname.split('/')
+  const routeSlug = pathname.split('/')[2]
   const current = getChapterBySlug(routeSlug)
   const subject = getSubjectBySlug(routeSlug) ?? current?.subject ?? mockSubjects[0]
   const { completedChapters } = useProgress()
