@@ -42,10 +42,14 @@ function LessonPage() {
   if (!lesson) {
     return <main className="site-frame"><div className="lesson-not-found"><CircleHelp size={30} /><h1>This lesson is unavailable</h1><Link to="/" search={librarySearch} hash="library"><ArrowLeft size={15} /> Back to the library</Link></div></main>
   }
-  return <LessonReader key={lesson.slug} lesson={lesson} />
+  return (
+    <ReferenceWorkspace subjectSlug={lesson.subject.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
+      <LessonReader key={lesson.slug} lesson={lesson} embedded />
+    </ReferenceWorkspace>
+  )
 }
 
-function LessonReader({ lesson }: { lesson: Lesson }) {
+function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?: boolean }) {
   const librarySearch = Route.useSearch()
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null)
   const [feedbackMessage, setFeedbackMessage] = useState('')
@@ -158,14 +162,14 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
   }
 
   return (
-    <main className="site-frame lesson-page lesson-design">
-      <header className="topbar commonroom-header">
+    <div className={embedded ? 'ws-embedded-reader lesson-design' : 'site-frame lesson-page lesson-design'}>
+      {!embedded && <header className="topbar commonroom-header">
         <Link to="/" search={librarySearch} hash="library" className="brand" aria-label="Commonroom home"><span className="brand-mark"><BookOpenCheck size={17} strokeWidth={1.8} /></span><span>commonroom</span></Link>
         <nav className="main-nav" aria-label="Main navigation"><Link to="/" search={librarySearch} hash="library" className="nav-active">Library</Link><Link to="/review">Editor desk</Link><Link to="/profile">Profile</Link></nav>
         <div className="top-actions"><MobileNav librarySearch={librarySearch} /><GoogleSignInButton /></div>
-      </header>
+      </header>}
 
-      <div className="lesson-breadcrumb"><Link to="/" search={librarySearch} hash="library"><ArrowLeft size={14} aria-hidden="true" /> Back to library</Link><ChevronRight size={13} aria-hidden="true" /><span>{lesson.subject}</span></div>
+      <div className="lesson-breadcrumb"><Link to="/lessons/$slug" params={{ slug: lesson.subject.toLowerCase().replace(/[^a-z0-9]+/g, '-') }}><ArrowLeft size={14} aria-hidden="true" /> Course overview</Link><ChevronRight size={13} aria-hidden="true" /><span>{lesson.subject}</span></div>
 
       <div className="reader-layout">
         <article className="reader-article">
@@ -279,7 +283,7 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
       </nav>
 
       <footer className="footer"><Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={17} /></span><span>commonroom<span className="brand-period">.</span></span></Link><span>Made for curious minds, together.</span><Link to="/" search={librarySearch} hash="library" className="back-library"><ArrowLeft size={14} aria-hidden="true" /> Back to the library</Link></footer>
-    </main>
+    </div>
   )
 }
 

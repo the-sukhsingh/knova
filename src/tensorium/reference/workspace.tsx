@@ -11,13 +11,13 @@ import { ThemeProvider } from './lib/theme'
 import { IconZenExit } from './components/ui/icons'
 import { SubjectOverviewPage } from './subject-overview'
 
-export function ReferenceWorkspace({ subjectSlug }: { subjectSlug: string }) {
+export function ReferenceWorkspace({ subjectSlug, children }: { subjectSlug: string; children?: React.ReactNode }) {
   return (
     <ProgressProvider>
       <WorkspacePreferencesProvider>
         <ThemeProvider>
           <ZenModeProvider>
-            <WorkspaceLayout subjectSlug={subjectSlug} />
+            <WorkspaceLayout subjectSlug={subjectSlug}>{children}</WorkspaceLayout>
           </ZenModeProvider>
         </ThemeProvider>
       </WorkspacePreferencesProvider>
@@ -25,7 +25,7 @@ export function ReferenceWorkspace({ subjectSlug }: { subjectSlug: string }) {
   )
 }
 
-function WorkspaceLayout({ subjectSlug }: { subjectSlug: string }) {
+function WorkspaceLayout({ subjectSlug, children }: { subjectSlug: string; children?: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false)
   const [overlay, setOverlay] = React.useState<'curriculum' | 'search' | null>(null)
   const { zenMode, setZenMode } = useZenMode()
@@ -62,7 +62,7 @@ function WorkspaceLayout({ subjectSlug }: { subjectSlug: string }) {
         {!zenMode && <aside className="ws-rail" aria-label="Workspace sidebar"><Sidebar collapsed={collapsed} onToggleCollapse={() => setCollapsed((value) => !value)} /></aside>}
         <main id="workspace-main" className="ws-main" tabIndex={-1}>
           {zenMode && <div className="ws-focus-bar"><button type="button" className="ws-button" onClick={() => setZenMode(false)}><IconZenExit /> Exit focus mode <kbd>Esc</kbd></button></div>}
-          <SubjectOverviewPage subjectSlug={subjectSlug} />
+          {children ?? <SubjectOverviewPage subjectSlug={subjectSlug} />}
         </main>
       </div>
       <MobileNav open={!zenMode && overlay === 'curriculum'} onClose={closeOverlay} />
