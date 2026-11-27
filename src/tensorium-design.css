@@ -50,6 +50,37 @@
   accent-color: var(--ld-accent);
 }
 
+/* Embedded chapters share the workspace palette in both light and dark mode. */
+.workspace .lesson-design {
+  --ld-canvas: var(--ws-canvas);
+  --ld-surface: var(--ws-surface);
+  --ld-rail-color: var(--ws-rail-color);
+  --ld-inset: var(--ws-inset);
+  --ld-rule: var(--ws-rule);
+  --ld-strong-rule: var(--ws-strong-rule);
+  --ld-ink: var(--ws-ink);
+  --ld-subtle: var(--ws-subtle);
+  --ld-muted: var(--ws-muted);
+  --ld-accent: var(--ws-accent);
+  --ld-active: var(--ws-active);
+  --ld-action: var(--ws-action);
+  --ld-action-ink: var(--ws-action-ink);
+  --ld-ok: var(--ws-ok);
+  --ld-warning: var(--ws-warning);
+  --ld-warn-bg: var(--ws-warn-bg);
+  --ld-shadow: var(--ws-shadow);
+  --ld-dialog-shadow: var(--ws-dialog-shadow);
+  --ink: var(--ws-ink);
+  --body-ink: var(--ws-subtle);
+  --ink-soft: var(--ws-muted);
+  --paper: var(--ws-surface);
+  --paper-deep: var(--ws-inset);
+  --line: var(--ws-rule);
+  --line-control: var(--ws-strong-rule);
+  color-scheme: light;
+}
+.dark .workspace .lesson-design { color-scheme: dark; }
+
 /* Sketch display face for reading headings; clean sans stays for interface copy. */
 .lesson-design :where(h1, h2, h3, h4, h5, h6) {
   font-family: var(--ld-font-sketch);
