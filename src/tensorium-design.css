@@ -31,8 +31,8 @@
   --ld-dialog-shadow: 0 18px 60px #11190e38;
   --ld-radius: 12px;
   --ld-control-radius: 7px;
-  --ld-frame: 948px;
-  --ld-reader-inset: clamp(18px, 4vw, 64px);
+  --ld-frame: 760px;
+  --ld-reader-inset: 0px;
   --ld-gutter: clamp(24px, 4vw, 64px);
   --ld-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ld-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -188,12 +188,22 @@
 
 /* Free-flowing document prose, ported from the Tensorium ws-document scale. */
 .lesson-design .reader-prose {
-  max-width: 54rem;
+  max-width: none;
   margin-inline: auto;
   color: var(--ld-subtle);
   font-size: 16px;
   line-height: 1.7;
 }
+
+/* The title, deck, metadata and compiled chapter share one reading edge. */
+.lesson-design .reader-layout { width: min(calc(100% - 64px), var(--ld-frame)); }
+.lesson-design .reader-article { padding-inline: 0; }
+.lesson-design .reader-title { max-width: 100%; }
+.lesson-design .reader-deck { max-width: 68ch; }
+.lesson-design .ws-lesson { width: 100%; max-width: 100%; }
+.lesson-design .ws-frame { width: 100%; max-width: 100%; margin-inline: 0; }
+.lesson-design .ws-reader { max-width: 100%; margin-inline: 0; padding-inline: 0; }
+.lesson-design .reader-prose { width: 100%; max-width: 100%; }
 
 .lesson-design .reader-prose > * + * { margin-top: 17px; }
 .lesson-design .reader-prose :where(h2, h3, h4, strong) { color: var(--ld-ink); }
