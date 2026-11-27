@@ -1,0 +1,135 @@
+\section{The 8259 Priority Interrupt Controller (PIC)}
+
+The Intel 8259A is a dedicated, programmable hardware interrupt controller designed to manage up to 8 prioritized vectored interrupts for the 8085 and 8086 microprocessors. 
+
+By cascading up to eight slave 8259 chips into a single master 8259, a system can expand its hardware interrupt handling capacity to \textbf{64 prioritized interrupt levels}.
+
+\subsection{Internal Block Architecture}
+
+The internal structure of the 8259 comprises eight functional blocks:
+
+\begin{enumerate}
+  \item \textbf{Interrupt Request Register (IRR):} An 8-bit register that stores the status of all pending interrupt requests applied to input pins $IR_0-IR_7$.
+  \item \textbf{Interrupt Mask Register (IMR):} An 8-bit register programmed via software to individually enable or disable (mask) any of the eight interrupt inputs ($IR_0-IR_7$). A $1$ in any bit position masks the corresponding request.
+  \item \textbf{Priority Resolver (PR):} A high-speed combinational logic block that compares the unmasked bits in the IRR with the currently active interrupts in the ISR to identify the highest-priority request.
+  \item \textbf{In-Service Register (ISR):} An 8-bit register that stores the interrupt level currently being serviced by the CPU. When an interrupt is acknowledged, its corresponding bit in the ISR is set to $1$, where it remains until cleared by an \textbf{End of Interrupt (EOI)} command.
+  \item \textbf{Cascade Buffer / Comparator:} Generates and compares chip-identification codes over the three cascade lines ($CAS_2-CAS_0$), coordinating master-slave operations.
+  \item \textbf{Data Bus Buffer, Read/Write Logic, and Control Logic:} Manages data bus transactions and generates the primary interrupt signal (\texttt{INT}) and acknowledge handshaking (\texttt{$\overline{INTA}$}).
+\end{enumerate}
+
+\subsection{Cascaded Architecture: Master and Slave Interfacing}
+
+In a cascaded configuration:
+\begin{itemize}
+  \item The \textbf{Master 8259} has its \texttt{INT} output connected directly to the CPU's \texttt{INTR} pin.
+  \item Peripheral interrupt lines from up to eight \textbf{Slave 8259} units connect to the Master's $IR_0-IR_7$ inputs.
+  \item Lines $CAS_2, CAS_1,$ and $CAS_0$ act as outputs from the Master and inputs to all Slaves. When the Master receives an interrupt on input $IR_n$, it outputs the binary code of $n$ ($000$ to $111$) on the cascade lines during the first $\overline{INTA}$ pulse.
+  \item The Slave whose programmed ID matches $CAS_2-CAS_0$ is activated to supply the interrupt vector byte across the data bus during the second $\overline{INTA}$ pulse.
+\end{itemize}
+
+\subsection{Initialization Command Words (ICW1 - ICW4)}
+
+Before the 8259 can service interrupts, it must receive a sequential programming sequence of 2 to 4 Initialization Command Words (ICWs):
+
+\begin{enumerate}
+  \item \textbf{ICW1 ($A_0 = 0$):}
+  \begin{itemize}
+    \item Triggering mode: Level-triggered ($LTIM = 1$) or Edge-triggered ($LTIM = 0$).
+    \item System architecture: Single 8259 ($SNGL = 1$) or Cascaded master/slave system ($SNGL = 0$).
+    \item ICW4 indicator: Set to $1$ if ICW4 is required (mandatory for 8086/8088 systems).
+  \end{itemize}
+
+  \item \textbf{ICW2 ($A_0 = 1$):} Selects the \textbf{Interrupt Vector Base Address}. For an 8086 system, bits $D_7-D_3$ define the high 5 bits of the interrupt type number (e.g. Type $08\text{H}$ for $IR_0$, Type $09\text{H}$ for $IR_1$, up to Type $0\text{F}\text{H}$ for $IR_7$).
+
+  \item \textbf{ICW3 ($A_0 = 1$):} Configures cascade interconnections:
+  \begin{itemize}
+    \item \textbf{Master Mode:} Each bit represents one of the $IR_7-IR_0$ inputs ($1 = \text{Slave connected to that pin}, 0 = \text{Direct I/O device}$).
+    \item \textbf{Slave Mode:} Lower 3 bits ($D_2-D_0$) encode the slave's unique identification number ($0$ to $7$).
+  \end{itemize}
+
+  \item \textbf{ICW4 ($A_0 = 1$):} Environmental controls:
+  \begin{itemize}
+    \item Microprocessor mode: 8086/8088 mode ($\mu\text{PM} = 1$) or 8085 mode ($\mu\text{PM} = 0$).
+    \item End of Interrupt mode: Automatic EOI ($AEOI = 1$) or Normal EOI ($AEOI = 0$).
+    \item Buffering mode: Buffered mode ($BUF = 1$) with Master/Slave designation ($M/S$).
+    \item Fully Nested Mode: Special Fully Nested Mode ($SFNM = 1$) for priority preservation in cascaded systems.
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Operational Command Words (OCW1 - OCW3)}
+
+During normal system operation, the CPU modifies 8259 behavior using three Operational Command Words:
+
+\begin{itemize}
+  \item \textbf{OCW1 ($A_0 = 1$):} Directly sets or clears individual bits in the Interrupt Mask Register (IMR).
+  \item \textbf{OCW2 ($A_0 = 0$):} Issues \textbf{End of Interrupt (EOI)} commands and controls priority rotation:
+  \begin{itemize}
+    \item \textbf{Non-Specific EOI:} Clears the highest priority bit currently set in the In-Service Register (ISR).
+    \item \textbf{Specific EOI:} Clears a specific ISR level designated by bits $L_2-L_0$.
+    \item \textbf{Automatic Rotation:} Rotates priority so the most recently serviced device becomes lowest priority.
+  \end{itemize}
+  \item \textbf{OCW3 ($A_0 = 0$):} Reads the status of the Interrupt Request Register (IRR) or In-Service Register (ISR), and controls Special Mask Mode.
+\end{itemize}
+
+\subsection{Bit-Level Command Word Structure}
+
+\subsubsection{Initialization Command Words (ICW1 - ICW4)}
+\begin{enumerate}
+  \item \textbf{ICW1 ($A_0 = 0$, $D_4 = 1$):}
+    \begin{itemize}
+      \item $D_7-D_5$: Interrupt vector address for 8080/8085 mode.
+      \item $D_4$: Must be $1$ (identifies ICW1).
+      \item $D_3$ ($LTIM$): $1 = \text{Level-triggered}$; $0 = \text{Edge-triggered}$.
+      \item $D_2$ ($ADI$): Call address interval ($1 = 4\text{ bytes}$; $0 = 8\text{ bytes}$).
+      \item $D_1$ ($SNGL$): $1 = \text{Single 8259}$; $0 = \text{Cascade mode (requires ICW3)}$.
+      \item $D_0$ ($IC4$): $1 = \text{ICW4 required}$; $0 = \text{ICW4 not required}$.
+    \end{itemize}
+  \item \textbf{ICW2 ($A_0 = 1$):} Sets higher-order address bits ($T_7-T_3$) of the interrupt vector. In 8086 mode, bits $D_7-D_3$ determine the base interrupt vector number ($0-255$).
+  \item \textbf{ICW3 ($A_0 = 1$, Cascade Mode Only):}
+    \begin{itemize}
+      \item \textbf{Master:} $S_7-S_0$ indicate which $IR$ line has a Slave connected ($1 = \text{Slave attached}$).
+      \item \textbf{Slave:} $D_2-D_0$ specify the Slave ID number ($000\text{B}-111\text{B}$) corresponding to the Master's $IR$ input line.
+    \end{itemize}
+  \item \textbf{ICW4 ($A_0 = 1$):}
+    \begin{itemize}
+      \item $D_4$ ($SFNM$): $1 = \text{Special Fully Nested Mode enabled}$.
+      \item $D_3$ ($BUF$) \& $D_2$ ($M/S$): Buffered mode control ($10 = \text{Buffered Master}$, $11 = \text{Buffered Slave}$, $0X = \text{Non-buffered}$).
+      \item $D_1$ ($AEOI$): $1 = \text{Automatic End of Interrupt (no explicit EOI needed)}$; $0 = \text{Normal EOI}$.
+      \item $D_0$ ($\mu PM$): $1 = \text{8086/8088 CPU}$; $0 = \text{8080/8085 CPU}$.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Cascaded Architecture: Expanding to 64 Interrupts}
+
+In a large system, up to $9$ 8259 chips can be interconnected ($1$ Master and $8$ Slaves) to expand the system from $8$ up to **$64$ priority interrupt lines**:
+
+\begin{enumerate}
+  \item The Master's $INT$ output connects directly to the CPU's $INTR$ pin.
+  \item Each Slave's $INT$ output connects to one of the Master's $IR_0-IR_7$ input pins.
+  \item The Master and Slaves share a 3-bit bidirectional cascade bus ($\text{CAS}_2, \text{CAS}_1, \text{CAS}_0$):
+    \begin{itemize}
+      \item When a Slave generates an interrupt, the Master raises $INTR$ to the CPU.
+      \item The CPU returns an $\overline{INTA}$ pulse.
+      \item During the first $\overline{INTA}$ pulse, the Master outputs the 3-bit binary code of the active Slave on $\text{CAS}_2-\text{CAS}_0$.
+      \item The matching Slave recognizes its ID, enables its data bus buffer, and during the second $\overline{INTA}$ pulse places the interrupt vector directly onto the data bus.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Summary of 8259 Operating Modes}
+
+\begin{itemize}
+  \item \textbf{Fully Nested Mode (Default):} Interrupt requests are ordered in priority from $IR_0$ (highest) to $IR_7$ (lowest). When an interrupt is serviced, higher-priority requests can preempt the ISR, while equal or lower requests are inhibited.
+  \item \textbf{Special Fully Nested Mode:} Used in cascaded systems. Allows a Master to recognize a higher-priority request arriving from the *same* Slave currently in-service.
+  \item \textbf{Rotating Priority Mode:} Priority rotates either automatically upon completion of service, or to a specific level via software command.
+  \item \textbf{Polled Mode:} CPU disables its own interrupt pin and polls the 8259 by writing a Poll Command in OCW3. The 8259 returns the priority level of the highest pending request.
+  \item \textbf{Special Mask Mode:} Allows the CPU to dynamically service lower-priority interrupts by selectively masking out higher-priority ones without disabling interrupts globally.
+\end{itemize}
+
+\begin{check}{8259 In-Service Register Handling}
+Why must an End of Interrupt (EOI) command be issued at the conclusion of an Interrupt Service Routine in normal nested mode?
+\item To clear the Interrupt Mask Register (IMR).
+\item To clear the active bit in the In-Service Register (ISR), allowing lower-priority interrupts to be serviced. [correct]
+\item To reset the 8259 chip power state.
+\item To cause the CPU to execute an \texttt{IRET} instruction.
+\explanation{When an interrupt is accepted, the 8259 sets its corresponding bit in the In-Service Register (ISR). In fully nested mode, this inhibits all interrupts of equal or lower priority from interrupting the processor. The EOI command clears that ISR bit, permitting subsequent interrupts of equal or lower priority to be recognized.}
+\end{check}

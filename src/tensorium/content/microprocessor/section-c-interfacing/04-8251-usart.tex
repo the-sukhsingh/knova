@@ -1,0 +1,93 @@
+﻿\section{The 8251 Universal Synchronous/Asynchronous Receiver Transmitter (USART)}
+
+Microprocessors operate on parallel data buses ($8$, $16$, or $32$ bits wide). However, transferring parallel data over long physical distances requires expensive multi-conductor cabling, suffers from signal skew, and induces crosstalk.
+
+Serial communication solves this by transmitting data bit-by-bit sequentially over a single pair of conductors. The \textbf{Intel 8251A USART} acts as the peripheral bridge between the parallel data bus of the microprocessor and external serial communication links.
+
+\subsection{Serial Transmission Fundamentals}
+
+\begin{itemize}
+  \item \textbf{Asynchronous Transmission:} Characters are framed by a \textbf{Start bit} (Logic 0 / Space), followed by $5$ to $8$ data bits (LSB first), an optional \textbf{Parity bit}, and $1, 1.5,$ or $2$ \textbf{Stop bits} (Logic 1 / Mark). No shared clock line is required between transmitter and receiver; timing is synchronized on the falling edge of the Start bit.
+  \item \textbf{Synchronous Transmission:} Data blocks are transmitted as a continuous bit stream without start or stop bits. Synchronization is achieved using one or two preceding \textbf{SYNC characters}. A common clock synchronizes transmitter and receiver.
+  \item \textbf{Baud Rate:} The number of signal state transitions per second:
+  \[
+  \text{Baud Rate} = \frac{f_{\text{clock}}}{\text{Baud Rate Factor } (1\times, 16\times, 64\times)}
+  \]
+\end{itemize}
+
+\subsection{Internal Architecture of the 8251}
+
+The 8251 is housed in a 28-pin DIP package and contains five functional blocks:
+
+\begin{enumerate}
+  \item \textbf{Transmitter Section:} Converts parallel data bytes received from the CPU into a serial bit stream on the \texttt{TxD} (Transmit Data) pin. It employs double buffering:
+  \begin{itemize}
+    \item \textbf{Transmitter Buffer Register:} Holds the parallel byte written by the CPU.
+    \item \textbf{Transmitter Shift Register:} Serializes the byte, automatically prepending start bits and appending parity and stop bits.
+    \item \textbf{Status Signals:} \texttt{TxRDY} (Transmitter Ready) asserts when the buffer is empty and ready for the next byte; \texttt{TxEMPTY} asserts when both buffer and shift registers are completely clear.
+  \end{itemize}
+
+  \item \textbf{Receiver Section:} Receives a serial bit stream on the \texttt{RxD} pin, strips start/stop bits, checks parity, and converts bits into a parallel byte for the CPU:
+  \begin{itemize}
+    \item \textbf{Receiver Shift Register:} Assembles incoming serial bits.
+    \item \textbf{Receiver Buffer Register:} Holds the completed parallel byte.
+    \item \textbf{Status Signal:} \texttt{RxRDY} asserts when a valid character is ready to be read by the CPU.
+  \end{itemize}
+
+  \item \textbf{Modem Control Unit:} Provides four standard RS-232 handshaking lines: $\overline{DSR}$ (Data Set Ready input), $\overline{DTR}$ (Data Terminal Ready output), $\overline{RTS}$ (Request To Send output), and $\overline{CTS}$ (Clear To Send input).
+  \item \textbf{Read/Write Control Logic and Data Bus Buffer:} Communicates with the microprocessor bus using lines $D_7-D_0, \overline{RD}, \overline{WR}, \overline{CS},$ and $C/\overline{D}$ (Control/$\overline{\text{Data}}$).
+\end{enumerate}
+
+\subsection{Programming the 8251: Mode, Command, and Status Formats}
+
+Following a hardware or software reset, the 8251 expects two consecutive control bytes written with $C/\overline{D} = 1$:
+
+\subsubsection{1. Mode Instruction Format (Asynchronous Mode)}
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+\text{Stop Bits } (S_2) & \text{Stop Bits } (S_1) & \text{Parity Even} & \text{Parity Enable} & \text{Length } (L_2) & \text{Length } (L_1) & \text{Baud } (B_2) & \text{Baud } (B_1) \\
+\hline
+\end{array}
+\]
+\begin{itemize}
+  \item \textbf{Baud Rate Factor ($B_2, B_1$):} $00 = \text{Sync Mode}; 01 = 1\times; 10 = 16\times; 11 = 64\times$.
+  \item \textbf{Character Length ($L_2, L_1$):} $00 = 5\text{ bits}; 01 = 6\text{ bits}; 10 = 7\text{ bits}; 11 = 8\text{ bits}$.
+  \item \textbf{Parity Enable \& Even ($D_4, D_5$):} $D_4=1 \implies \text{Parity enabled}; D_5=1 \implies \text{Even parity}, D_5=0 \implies \text{Odd parity}$.
+  \item \textbf{Stop Bits ($S_2, S_1$):} $01 = 1\text{ stop bit}; 10 = 1.5\text{ stop bits}; 11 = 2\text{ stop bits}$.
+\end{itemize}
+
+\subsubsection{2. Command Instruction Format}
+After the Mode Instruction is latched, subsequent writes with $C/\overline{D} = 1$ are interpreted as Command Words:
+\begin{itemize}
+  \item \textbf{TxEN (Bit 0):} Transmit Enable ($1 = \text{enable TxD pin}$).
+  \item \textbf{DTR (Bit 1):} Data Terminal Ready ($1 = \text{assert } \overline{DTR} \text{ low}$).
+  \item \textbf{RxEN (Bit 2):} Receive Enable ($1 = \text{enable receiver}$).
+  \item \textbf{SBRK (Bit 3):} Send Break Character ($1 = \text{force TxD low continuously}$).
+  \item \textbf{ER (Bit 4):} Error Reset ($1 = \text{reset all error flags in Status Register}$).
+  \item \textbf{RTS (Bit 5):} Request to Send ($1 = \text{assert } \overline{RTS} \text{ low}$).
+  \item \textbf{IR (Bit 6):} Internal Reset ($1 = \text{return 8251 to Mode Instruction state}$).
+  \item \textbf{EH (Bit 7):} Enter Hunt Mode (Used in Synchronous mode to search for SYNC characters).
+\end{itemize}
+
+\subsubsection{3. Status Read Register}
+Reading from the 8251 with $C/\overline{D} = 1$ returns the internal status byte:
+\begin{itemize}
+  \item \textbf{PE (Bit 3):} Parity Error flag ($1 = \text{parity mismatch detected}$).
+  \item \textbf{OE (Bit 4):} Overrun Error flag ($1 = \text{new character received before previous character read by CPU}$).
+  \item \textbf{FE (Bit 5):} Framing Error flag ($1 = \text{valid Stop bit not detected at expected time}$).
+  \item \textbf{TxEMPTY (Bit 2):} Both Transmitter Buffer and Shift Register are empty.
+  \item \textbf{RxRDY (Bit 1):} Received character ready in buffer.
+  \item \textbf{TxRDY (Bit 0):} Transmitter buffer ready to accept next byte.
+\end{itemize}
+
+\begin{check}{8251 Framing Error Cause}
+What causes a Framing Error (FE) flag to be set in the 8251 Status Register?
+\item The received character has an incorrect parity bit.
+\item The CPU fails to read the previous byte before a new one arrives.
+\item The receiver does not detect a valid Stop bit (Logic 1) at the end of the character frame. [correct]
+\item The transmitter clock frequency is twice the receiver clock frequency.
+\explanation{A Framing Error occurs during asynchronous reception when the receiver samples a logic 0 (space) instead of the expected logic 1 (mark) during the stop bit interval. This typically happens when baud rates between transmitter and receiver do not match.}
+\end{check}
