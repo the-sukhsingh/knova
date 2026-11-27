@@ -1,0 +1,82 @@
+\section{The Architecture of the 8085 Microprocessor}
+
+The Intel 8085 is an 8-bit, general-purpose microprocessor fabricated using high-density N-channel silicon-gate MOS (NMOS) technology. Packaged in a 40-pin Dual In-Line Package (DIP), it operates on a single $+5\text{V}$ DC power supply, overcoming the multi-voltage requirement ($+5\text{V}, -5\text{V}, +12\text{V}$) of its predecessor, the 8080.
+
+\begin{note}{info}{Historical Evolution}
+Microprocessor architecture evolved through distinct generations:
+\begin{itemize}
+  \item \textbf{First Generation (1971-1973):} 4-bit processors such as Intel 4004 and 4040. Fabricated using PMOS technology.
+  \item \textbf{Second Generation (1973-1978):} 8-bit processors including Intel 8008, 8080, 8085, and Motorola 6800. Fabricated with NMOS.
+  \item \textbf{Third Generation (1978-1980s):} 16-bit processors such as Intel 8086, 8088, and Zilog Z8000 using HMOS technology.
+  \item \textbf{Fourth Generation (1985 onwards):} 32-bit and 64-bit microprocessors including Intel 80386, 80486, Pentium, and contemporary Core architectures.
+\end{itemize}
+\end{note}
+
+\subsection{Functional Block Units}
+
+The internal architecture of the 8085 comprises five principal functional units communicating over an 8-bit internal bidirectional data bus:
+
+\begin{enumerate}
+  \item \textbf{Arithmetic and Logic Unit (ALU):} Performs 8-bit arithmetic operations (addition, subtraction) and logical evaluations (AND, OR, XOR, compare, rotate, complement). The ALU receives one operand from the Accumulator and the other from the Temporary Register.
+  \item \textbf{Register Array:} Consists of general-purpose 8-bit registers ($B, C, D, E, H, L$) and dedicated 16-bit special registers ($PC, SP$).
+  \item \textbf{Instruction Register and Decoder:} Fetches an 8-bit opcode from memory into the Instruction Register, which the internal decoder translates into operational micro-steps.
+  \item \textbf{Timing and Control Unit:} Generates clock signals and internal control pulses to synchronize data flow and bus handshaking across the system.
+  \item \textbf{Interrupt and Serial I/O Control Units:} Handles hardware interrupt prioritization and bit-by-bit serial communication over the SID and SOD pins.
+\end{enumerate}
+
+\sketch{/diagrams/8085-architecture-blocks.svg}{Fig 1.1:  Functional Block Diagram of Intel 8085 Microprocessor}
+
+\subsection{Internal Register Organization}
+
+The programmer's model of the 8085 includes eight addressable registers:
+
+\begin{itemize}
+  \item \textbf{Accumulator (Register A):} An 8-bit register that serves as one input to the ALU and stores the final result of all arithmetic and logical operations. It also handles all I/O transactions via \texttt{IN} and \texttt{OUT} instructions.
+  \item \textbf{General-Purpose Registers (B, C, D, E, H, L):} Six 8-bit storage registers. When 16-bit precision is required, they pair into three addressable register pairs:
+  \[
+  BC \quad (\text{Register } B \text{ High, } C \text{ Low}), \quad DE \quad (\text{Register } D \text{ High, } E \text{ Low}), \quad HL \quad (\text{Register } H \text{ High, } L \text{ Low})
+  \]
+  The $HL$ register pair holds special status as the default 16-bit memory pointer. Any instruction referencing memory operand \texttt{M} implicitly accesses the memory location pointed to by $[HL]$.
+  \item \textbf{Temporary Registers (W and Z):} Two 8-bit registers used exclusively by the CPU during the execution of instructions (e.g., \texttt{XCHG}, \texttt{CALL}). They are completely inaccessible to assembly programmers.
+  \item \textbf{Program Counter (PC):} A 16-bit sequence register that always holds the memory address of the next instruction byte to be fetched. It increments automatically after every fetch cycle.
+  \item \textbf{Stack Pointer (SP):} A 16-bit register storing the top memory address of the Stack. The stack operates in a Last-In, First-Out (LIFO) order, decrementing before data is pushed and incrementing after data is popped.
+\end{itemize}
+
+\subsection{The 8085 Flag Register}
+
+The Flag register consists of five 1-bit flip-flops that record the status of the ALU following an operation. The 8-bit byte is structured as:
+
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+S & Z & X & AC & X & P & 1 & CY \\
+\hline
+\end{array}
+\]
+
+Where $X$ represents an undefined bit:
+\begin{itemize}
+  \item \textbf{Sign Flag (S):} Set to $1$ if bit $D_7$ of the ALU result is $1$, indicating a negative two's complement value; otherwise $0$.
+  \item \textbf{Zero Flag (Z):} Set to $1$ if the result of an arithmetic or logical operation is strictly $00\text{H}$; cleared to $0$ if non-zero.
+  \item \textbf{Auxiliary Carry Flag (AC):} Set to $1$ when a carry is generated from lower nibble bit $D_3$ into higher nibble bit $D_4$. This flag is essential for Binary Coded Decimal (BCD) adjustments via the \texttt{DAA} instruction and cannot be tested directly with conditional branch instructions.
+  \item \textbf{Parity Flag (P):} Set to $1$ if the result byte contains an even number of $1$-bits (even parity); cleared to $0$ if odd parity.
+  \item \textbf{Carry Flag (CY):} Set to $1$ if an arithmetic operation generates a carry out of bit $D_7$ during addition, or a borrow during subtraction.
+\end{itemize}
+
+\begin{note}{warning}{Increment and Decrement Quirk}
+The \texttt{INR} and \texttt{DCR} instructions affect the $S, Z, AC,$ and $P$ flags, but they \textbf{do not affect the Carry flag (CY)}. To modify the carry flag using increment/decrement, 16-bit arithmetic or dedicated instructions like \texttt{STC} or \texttt{CMC} must be used.
+\end{note}
+
+\begin{decoder}{8085-flags-decoder}
+\end{decoder}
+
+\begin{check}{Register Pointer Behavior}
+If register $H = 20\text{H}$ and register $L = 50\text{H}$, what does the instruction \texttt{MOV A, M} perform?
+\item Copies the byte $2050\text{H}$ into Accumulator $A$.
+\item Copies the 8-bit data stored in memory location $2050\text{H}$ into Accumulator $A$. [correct]
+\item Copies the contents of register $H$ into $A$, then register $L$ into $M$.
+\item Generates a bus fault because $M$ must be an 8-bit constant.
+\explanation{In 8085 assembly, the letter M designates the memory location addressed by the 16-bit composite contents of the HL register pair. Here, [HL] = 2050H, so the data byte residing at RAM address 2050H is transferred into register A.}
+\end{check}
