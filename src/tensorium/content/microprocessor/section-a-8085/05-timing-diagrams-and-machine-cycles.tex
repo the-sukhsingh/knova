@@ -1,0 +1,105 @@
+\section{Timing Diagrams and Machine Cycles of 8085}
+
+To understand how hardware responds to assembly code, operations are analyzed across three nested temporal layers:
+
+\begin{enumerate}
+  \item \textbf{Instruction Cycle ($IC$):} The total time required by the microprocessor to fetch and execute a complete instruction. An instruction cycle consists of $1$ to $5$ machine cycles.
+  \item \textbf{Machine Cycle ($MC$):} The time required by the MPU to perform an elementary bus transaction with external memory or an I/O peripheral (e.g., fetching an opcode, reading data, writing data). A machine cycle consists of $3$ to $6$ clock states.
+  \item \textbf{Clock Cycle or T-State ($T$):} One individual period of the internal system clock. It represents the smallest fundamental quantum of processor time:
+  \[
+  T_{\text{state}} = \frac{1}{f_{\text{operating}}}
+  \]
+  If an 8085 operates with a $6.144\text{ MHz}$ crystal, the internal frequency is $3.072\text{ MHz}$, giving $T_{\text{state}} \approx 325.5\text{ ns}$.
+\end{enumerate}
+
+\subsection{The Seven Machine Cycles of 8085}
+
+The 8085 executes seven distinct machine cycles, identified externally by status signals $IO/\overline{M}, S_1,$ and $S_0$:
+
+\[
+\begin{array}{|l|c|c|c|c|c|}
+\hline
+\textbf{Machine Cycle} & IO/\overline{M} & S_1 & S_0 & \text{Control Strobe} & \text{T-States Required} \\
+\hline
+\text{Opcode Fetch (OF)} & 0 & 1 & 1 & \overline{RD} & 4\text{ or } 6 \\
+\text{Memory Read (MR)} & 0 & 1 & 0 & \overline{RD} & 3 \\
+\text{Memory Write (MW)} & 0 & 0 & 1 & \overline{WR} & 3 \\
+\text{I/O Read (IOR)} & 1 & 1 & 0 & \overline{RD} & 3 \\
+\text{I/O Write (IOW)} & 1 & 0 & 1 & \overline{WR} & 3 \\
+\text{Interrupt Acknowledge (INA)} & 1 & 1 & 1 & \overline{INTA} & 6\text{ or } 12 \\
+\text{Bus Idle (BI)} & 0 & 1 & 0 & \text{None} & 3 \\
+\hline
+\end{array}
+\]
+
+\subsection{Phase Breakdown of the Opcode Fetch Machine Cycle}
+
+The Opcode Fetch cycle is the first machine cycle of every instruction. It requires 4 clock states ($T_1-T_4$):
+
+\begin{itemize}
+  \item \textbf{State $T_1$ (Address Placement \& Latch):}
+  \begin{itemize}
+    \item The 8085 places the higher-order 8 bits of the Program Counter ($PC_H$) on address lines $A_{15}-A_8$.
+    \item The lower-order 8 bits ($PC_L$) are placed on multiplexed lines $AD_7-AD_0$.
+    \item Status signals $IO/\overline{M}=0, S_1=1, S_0=1$ assert.
+    \item \textbf{ALE pulses HIGH.} Its falling edge latches $A_7-A_0$ into the external 74LS373 latch.
+  \end{itemize}
+
+  \item \textbf{State $T_2$ (Bus Floating \& Read Strobe):}
+  \begin{itemize}
+    \item ALE drops LOW.
+    \item Lines $AD_7-AD_0$ are put into High-Impedance (tri-state) so memory can drive them without bus contention.
+    \item Control line $\overline{RD}$ drops LOW, enabling the addressed memory chip output buffer.
+  \end{itemize}
+
+  \item \textbf{State $T_3$ (Opcode Transfer \& Latch):}
+  \begin{itemize}
+    \item The memory device puts the opcode byte onto $AD_7-AD_0$.
+    \item The 8085 reads the byte into its internal Instruction Register.
+    \item $\overline{RD}$ rises back to HIGH. The Program Counter increments by $1$.
+  \end{itemize}
+
+  \item \textbf{State $T_4$ (Internal Instruction Decoding):}
+  \begin{itemize}
+    \item The internal Instruction Decoder translates the opcode into control micro-steps.
+    \item The external address and data buses remain inactive during this state.
+  \end{itemize}
+\end{itemize}
+
+\sketch{/diagrams/8085-opcode-fetch-timing.svg}{Fig 5.1: Bus Waveforms for Opcode Fetch Machine Cycle Across T1 to T4 States}
+
+\subsection{Timing Trace of Multi-Byte Instructions}
+
+\subsubsection{1. Immediate Load: \texttt{MVI A, 32H}}
+This is a 2-byte instruction requiring 2 machine cycles ($7\text{ T-states}$):
+\begin{enumerate}
+  \item \textbf{Opcode Fetch ($M_1$, 4T):} Fetches the opcode byte $3\text{E}\text{H}$ from memory location $[PC]$. Increments $PC$.
+  \item \textbf{Memory Read ($M_2$, 3T):} Reads immediate operand $32\text{H}$ from location $[PC]$ into Accumulator. Increments $PC$.
+\end{enumerate}
+\[
+\text{Total Time} = 4T + 3T = 7T \approx 7 \times 325.5\text{ ns} = 2.278\,\mu\text{s}
+\]
+
+\subsubsection{2. Direct Memory Store: \texttt{STA 2050H}}
+This is a 3-byte instruction requiring 4 machine cycles ($13\text{ T-states}$):
+\begin{enumerate}
+  \item \textbf{Opcode Fetch ($M_1$, 4T):} Fetches opcode $32\text{H}$.
+  \item \textbf{Memory Read ($M_2$, 3T):} Reads low-order address byte $50\text{H}$ into temporary register $Z$.
+  \item \textbf{Memory Read ($M_3$, 3T):} Reads high-order address byte $20\text{H}$ into temporary register $W$.
+  \item \textbf{Memory Write ($M_4$, 3T):} Places address $2050\text{H}$ from $[WZ]$ onto bus, places Accumulator data on $AD_7-AD_0$, and asserts $\overline{WR}$ low to write to RAM.
+\end{enumerate}
+\[
+\text{Total Time} = 4T + 3T + 3T + 3T = 13T
+\]
+
+\begin{widget}{8085-timing}
+\end{widget}
+
+\begin{check}{Cycle Count Analysis}
+How many machine cycles and total T-states are required to execute the instruction \texttt{MOV M, A}?
+\item 1 Machine Cycle, 4 T-States
+\item 2 Machine Cycles, 7 T-States [correct]
+\item 3 Machine Cycles, 10 T-States
+\item 2 Machine Cycles, 6 T-States
+\explanation{MOV M, A is a 1-byte instruction. It requires two machine cycles: (1) Opcode Fetch (4T) to retrieve the instruction byte, and (2) Memory Write (3T) to write the Accumulator contents into the memory location pointed to by HL. Total = 7 T-states.}
+\end{check}

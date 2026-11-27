@@ -1,0 +1,642 @@
+\section{Intel 8085 Assembly Language Programming}
+
+Assembly language programming in the Intel 8085 requires understanding the internal register architecture, memory pointer manipulation using the $HL$ pair, condition flag updates, and loop counter structures. 
+
+\subsection{Foundational 8085 Assembly Programs}
+
+The following programs form the core assembly programming curriculum for Intel 8085 from the standard textbook and syllabus. Each program is documented with its algorithm, complete memory address map, hex opcodes, mnemonics, operands, comments, and verified sample test data.
+
+\subsubsection{Program 1: Store 8-Bit Data Directly in Memory (Ex. 5.1)}
+\textbf{Problem Statement:} Store the immediate data $\text{A8H}$ in memory location $2501\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & \text{3E} & \text{MVI} & \text{A, A8H} & \text{Load accumulator with immediate byte A8H} \\
+2001 & \text{A8} & & & \text{Immediate data byte} \\
+2002 & \text{32} & \text{STA} & 2501\text{H} & \text{Store accumulator data to memory 2501H} \\
+2003 & 01 & & & \text{Lower byte of memory address} \\
+2004 & 25 & & & \text{Higher byte of memory address} \\
+2005 & 76 & \text{HLT} & & \text{Halt execution} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 1: Store 8-bit Data Directly in Memory
+START:  MVI A, A8H        ; Load accumulator with immediate byte A8H
+        STA 2501H         ; Store accumulator data directly to memory 2501H
+        HLT               ; Halt processor
+\end{code}
+\textbf{Sample Result:} Memory location $(2501\text{H}) = \text{A8H}$.
+
+\subsubsection{Program 2: Direct Memory Read into Register (Ex. 5.2)}
+\textbf{Problem Statement:} Read the 8-bit content of memory location $2501\text{H}$ and transfer it into register $C$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & \text{3A} & \text{LDA} & 2501\text{H} & \text{Load accumulator with data from memory 2501H} \\
+2001 & 01 & & & \text{Lower-order address byte (01H)} \\
+2002 & 25 & & & \text{Higher-order address byte (25H)} \\
+2003 & \text{4F} & \text{MOV} & \text{C, A} & \text{Copy data from accumulator to register C} \\
+2004 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 2: Direct Memory Read into Register
+START:  LDA 2501H         ; Load accumulator with content of memory 2501H
+        MOV C, A          ; Copy data from A into register C
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Result:} If $(2501\text{H}) = 47\text{H}$, after execution register $C = 47\text{H}$ and $A = 47\text{H}$.
+
+\subsubsection{Program 3: Register Indirect Memory Read (Ex. 5.3)}
+\textbf{Problem Statement:} Move the content of memory location $2501\text{H}$ to register $C$ using indirect addressing via HL register pair.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2501H} & \text{Load H-L pair with address 2501H} \\
+2001 & 01 & & & \text{Lower-order address byte (01H)} \\
+2002 & 25 & & & \text{Higher-order address byte (25H)} \\
+2003 & \text{4E} & \text{MOV} & \text{C, M} & \text{Move data from memory [HL] to register C} \\
+2004 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 3: Register Indirect Memory Read
+START:  LXI H, 2501H      ; Point HL pointer to 2501H
+        MOV C, M          ; Move data from memory [HL] into register C
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Result:} If $(2501\text{H}) = 99\text{H}$, after execution register $C = 99\text{H}$.
+
+\subsubsection{Program 4: Memory-to-Memory Transfer via Direct Addressing (Ex. 5.4)}
+\textbf{Problem Statement:} Copy the 8-bit content of memory location $2501\text{H}$ into adjacent memory location $2502\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & \text{3A} & \text{LDA} & 2501\text{H} & \text{Load accumulator with data from 2501H} \\
+2001 & 01 & & & \text{Lower-order byte (01H)} \\
+2002 & 25 & & & \text{Higher-order byte (25H)} \\
+2003 & 32 & \text{STA} & 2502\text{H} & \text{Store accumulator data to memory 2502H} \\
+2004 & 02 & & & \text{Lower-order byte (02H)} \\
+2005 & 25 & & & \text{Higher-order byte (25H)} \\
+2006 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 4: Memory-to-Memory Transfer via Direct Addressing
+START:  LDA 2501H         ; Load byte from source 2501H into A
+        STA 2502H         ; Store byte from A into destination 2502H
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Result:} If $(2501\text{H}) = 35\text{H}$, after execution $(2502\text{H}) = 35\text{H}$.
+
+\subsubsection{Program 5: Memory-to-Memory Transfer via Indirect Addressing (Ex. 5.5)}
+\textbf{Problem Statement:} Move the content of memory location $2501\text{H}$ to $2502\text{H}$ using the HL pointer and \texttt{INX H}.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2501H} & \text{Load H-L pair with address 2501H} \\
+2001 & 01 & & & \text{Lower-order address byte (01H)} \\
+2002 & 25 & & & \text{Higher-order address byte (25H)} \\
+2003 & \text{7E} & \text{MOV} & \text{A, M} & \text{Move data from memory 2501H to register A} \\
+2004 & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to point to 2502H} \\
+2005 & 77 & \text{MOV} & \text{M, A} & \text{Move data from register A to memory 2502H} \\
+2006 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 5: Memory-to-Memory Transfer via Indirect Addressing
+START:  LXI H, 2501H      ; Point HL to source address 2501H
+        MOV A, M          ; Fetch source byte into Accumulator
+        INX H             ; Advance pointer to destination address 2502H
+        MOV M, A          ; Write byte into memory [HL]
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Result:} If $(2501\text{H}) = 5\text{BH}$, after execution $(2502\text{H}) = 5\text{BH}$.
+
+\subsubsection{Program 6: Increment Memory Content & Save (Ex. 5.6)}
+\textbf{Problem Statement:} Increment the byte stored at memory location $2501\text{H}$ by $1$ and write it to memory location $2502\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2501H} & \text{Load H-L pair with address 2501H} \\
+2001 & 01 & & & \text{Lower-order address byte (01H)} \\
+2002 & 25 & & & \text{Higher-order address byte (25H)} \\
+2003 & \text{7E} & \text{MOV} & \text{A, M} & \text{Move data from memory 2501H to register A} \\
+2004 & \text{3C} & \text{INR} & \text{A} & \text{Increment accumulator by 1} \\
+2005 & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to point to 2502H} \\
+2006 & 77 & \text{MOV} & \text{M, A} & \text{Store incremented data to memory 2502H} \\
+2007 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 6: Increment Memory Content and Save
+START:  LXI H, 2501H      ; Point HL to 2501H
+        MOV A, M          ; Read byte into Accumulator
+        INR A             ; Increment Accumulator by 1
+        INX H             ; Advance HL to 2502H
+        MOV M, A          ; Store incremented result to 2502H
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Result:} If $(2501\text{H}) = 14\text{H}$, after execution $(2502\text{H}) = 15\text{H}$.
+
+\subsubsection{Program 7: 8-Bit Addition Without Carry (Section 5.5 / Ex. 5.7)}
+\textbf{Problem Statement:} Add two 8-bit numbers stored at $2501\text{H}$ and $2502\text{H}$, and store the sum at $2503\text{H}$ (without considering carry).
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2501H} & \text{Load H-L pair with address 2501H} \\
+2001 & 01 & & & \text{Lower-order byte (01H)} \\
+2002 & 25 & & & \text{Higher-order byte (25H)} \\
+2003 & \text{7E} & \text{MOV} & \text{A, M} & \text{Move 1st operand to register A} \\
+2004 & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to 2502H} \\
+2005 & 46 & \text{MOV} & \text{B, M} & \text{Move 2nd operand to register B} \\
+2006 & 80 & \text{ADD} & \text{B} & \text{Add B with A (A <- A + B)} \\
+2007 & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to 2503H} \\
+2008 & 77 & \text{MOV} & \text{M, A} & \text{Store result from A to memory 2503H} \\
+2009 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 7: 8-Bit Addition Without Carry
+START:  LXI H, 2501H      ; Point HL to 1st operand
+        MOV A, M          ; A = [2501H]
+        INX H             ; Point to 2nd operand
+        MOV B, M          ; B = [2502H]
+        ADD B             ; A = A + B
+        INX H             ; Point to destination 2503H
+        MOV M, A          ; [2503H] = Sum
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Result:} If $(2501\text{H}) = 05\text{H}$ and $(2502\text{H}) = 03\text{H}$, after execution $(2503\text{H}) = 08\text{H}$.
+
+\subsubsection{Program 8: 8-Bit Subtraction Without Borrow (Section 5.6 / Ex. 5.8)}
+\textbf{Problem Statement:} Subtract the 8-bit operand stored at $2502\text{H}$ from the operand at $2501\text{H}$, and store the difference at $2503\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2501H} & \text{Load H-L pair with address 2501H} \\
+2001 & 01 & & & \text{Lower-order byte (01H)} \\
+2002 & 25 & & & \text{Higher-order byte (25H)} \\
+2003 & \text{7E} & \text{MOV} & \text{A, M} & \text{Move 1st operand (minuend) to A} \\
+2004 & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to 2502H} \\
+2005 & 46 & \text{MOV} & \text{B, M} & \text{Move 2nd operand (subtrahend) to B} \\
+2006 & 90 & \text{SUB} & \text{B} & \text{Subtract B from A (A <- A - B)} \\
+2007 & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to 2503H} \\
+2008 & 77 & \text{MOV} & \text{M, A} & \text{Store difference to memory 2503H} \\
+2009 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 8: 8-Bit Subtraction Without Borrow
+START:  LXI H, 2501H      ; Point HL to minuend
+        MOV A, M          ; A = [2501H]
+        INX H             ; Point to subtrahend
+        MOV B, M          ; B = [2502H]
+        SUB B             ; A = A - B
+        INX H             ; Point to 2503H
+        MOV M, A          ; [2503H] = Difference
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Result:} If $(2501\text{H}) = 05\text{H}$ and $(2502\text{H}) = 03\text{H}$, after execution $(2503\text{H}) = 02\text{H}$.
+
+\subsubsection{Program 9: 8-Bit Addition Considering Carry (Section 5.7)}
+\textbf{Problem Statement:} Add two 8-bit numbers stored at $2501\text{H}$ and $2502\text{H}$. Store the 8-bit sum at $2503\text{H}$ and the generated carry ($00\text{H}$ or $01\text{H}$) at $2504\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2501H} & \text{Load H-L pair with address 2501H} \\
+2001 & 01 & & & \text{Lower-order byte (01H)} \\
+2002 & 25 & & & \text{Higher-order byte (25H)} \\
+2003 & 0\text{E} & \text{MVI} & \text{C, 00H} & \text{Initialize register C = 00H (carry register)} \\
+2004 & 00 & & & \text{Immediate byte 00H} \\
+2005 & \text{7E} & \text{MOV} & \text{A, M} & \text{Move 1st operand to register A} \\
+2006 & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to 2502H} \\
+2007 & 86 & \text{ADD} & \text{M} & \text{Add 2nd operand from memory to A} \\
+2008 & \text{D2} & \text{JNC} & 200\text{CH} & \text{Jump to AHEAD (200CH) if no carry} \\
+2009 & 0\text{C} & & & \text{Lower address byte (0CH)} \\
+200\text{A} & 20 & & & \text{Higher address byte (20H)} \\
+200\text{B} & 0\text{C} & \text{INR} & \text{C} & \text{Increment register C (Carry = 1)} \\
+200\text{C} & 23 & \text{INX} & \text{H} & \text{AHEAD: Increment H-L pair to 2503H} \\
+200\text{D} & 77 & \text{MOV} & \text{M, A} & \text{Store 8-bit sum to memory 2503H} \\
+200\text{E} & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to 2504H} \\
+200\text{F} & 71 & \text{MOV} & \text{M, C} & \text{Store carry from register C to 2504H} \\
+2010 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 9: 8-Bit Addition Considering Carry
+START:  LXI H, 2501H      ; Point HL to 1st operand
+        MVI C, 00H        ; Clear carry register C = 00H
+        MOV A, M          ; A = [2501H]
+        INX H             ; Point to 2nd operand
+        ADD M             ; A = A + [2502H]
+        JNC AHEAD         ; If Carry flag = 0, jump to AHEAD
+        INR C             ; If Carry flag = 1, increment C
+AHEAD:  INX H             ; Point to sum location 2503H
+        MOV M, A          ; [2503H] = Sum
+        INX H             ; Point to carry location 2504H
+        MOV M, C          ; [2504H] = Carry (00H or 01H)
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Test Data:}
+\begin{itemize}
+  \item Input: $(2501\text{H}) = \text{F5H}$, $(2502\text{H}) = 8\text{AH}$
+  \item Calculation: $\text{F5H} + 8\text{AH} = 17\text{FH}$ ($\text{Sum} = 7\text{FH}$, $\text{Carry} = 01\text{H}$)
+  \item Output: $(2503\text{H}) = 7\text{FH}$, $(2504\text{H}) = 01\text{H}$
+\end{itemize}
+
+\subsubsection{Program 10: 8-Bit Subtraction Considering Borrow (Section 5.8)}
+\textbf{Problem Statement:} Subtract the 8-bit operand at $2502\text{H}$ from $2501\text{H}$. Store the 8-bit difference at $2503\text{H}$ and the generated borrow ($00\text{H}$ or $01\text{H}$) at $2504\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2501H} & \text{Load H-L pair with address 2501H} \\
+2001 & 01 & & & \text{Lower-order byte (01H)} \\
+2002 & 25 & & & \text{Higher-order byte (25H)} \\
+2003 & 0\text{E} & \text{MVI} & \text{C, 00H} & \text{Initialize register C = 00H (borrow register)} \\
+2004 & 00 & & & \text{Immediate byte 00H} \\
+2005 & \text{7E} & \text{MOV} & \text{A, M} & \text{Move 1st operand to register A} \\
+2006 & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to 2502H} \\
+2007 & 96 & \text{SUB} & \text{M} & \text{Subtract 2nd operand from memory from A} \\
+2008 & \text{D2} & \text{JNC} & 200\text{CH} & \text{Jump to AHEAD (200CH) if no borrow} \\
+2009 & 0\text{C} & & & \text{Lower address byte (0CH)} \\
+200\text{A} & 20 & & & \text{Higher address byte (20H)} \\
+200\text{B} & 0\text{C} & \text{INR} & \text{C} & \text{Increment register C (Borrow = 1)} \\
+200\text{C} & 23 & \text{INX} & \text{H} & \text{AHEAD: Increment H-L pair to 2503H} \\
+200\text{D} & 77 & \text{MOV} & \text{M, A} & \text{Store 8-bit difference to memory 2503H} \\
+200\text{E} & 23 & \text{INX} & \text{H} & \text{Increment H-L pair to 2504H} \\
+200\text{F} & 71 & \text{MOV} & \text{M, C} & \text{Store borrow from register C to 2504H} \\
+2010 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 10: 8-Bit Subtraction Considering Borrow
+START:  LXI H, 2501H      ; Point HL to minuend
+        MVI C, 00H        ; Clear borrow register C = 00H
+        MOV A, M          ; A = [2501H]
+        INX H             ; Point to subtrahend
+        SUB M             ; A = A - [2502H]
+        JNC AHEAD         ; If Borrow flag (CY) = 0, jump to AHEAD
+        INR C             ; If Borrow flag (CY) = 1, increment C
+AHEAD:  INX H             ; Point to difference location 2503H
+        MOV M, A          ; [2503H] = Difference
+        INX H             ; Point to borrow location 2504H
+        MOV M, C          ; [2504H] = Borrow (00H or 01H)
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Test Data:}
+\begin{itemize}
+  \item Input: $(2501\text{H}) = 60\text{H}$, $(2502\text{H}) = \text{C6H}$
+  \item Calculation: $60\text{H} - \text{C6H} = 60\text{H} + 3\text{AH} = 9\text{AH}$ with Borrow ($CY = 1$)
+  \item Output: $(2503\text{H}) = 9\text{AH}$, $(2504\text{H}) = 01\text{H}$
+\end{itemize}
+
+\subsubsection{Program 11: 16-Bit Addition (Section 5.9)}
+\textbf{Problem Statement:} Add two 16-bit numbers stored in little-endian order at $2501\text{H}-2502\text{H}$ and $2503\text{H}-2504\text{H}$. Store the 16-bit sum at $2505\text{H}-2506\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 2\text{A} & \text{LHLD} & 2501\text{H} & \text{Load H-L pair with 1st 16-bit operand from 2501H} \\
+2001 & 01 & & & \text{Lower-order address byte (01H)} \\
+2002 & 25 & & & \text{Higher-order address byte (25H)} \\
+2003 & \text{EB} & \text{XCHG} & & \text{Exchange H-L with D-E (DE <- HL)} \\
+2004 & 2\text{A} & \text{LHLD} & 2503\text{H} & \text{Load H-L pair with 2nd 16-bit operand from 2503H} \\
+2005 & 03 & & & \text{Lower-order address byte (03H)} \\
+2006 & 25 & & & \text{Higher-order address byte (25H)} \\
+2007 & 19 & \text{DAD} & \text{D} & \text{Add D-E to H-L (HL <- HL + DE)} \\
+2008 & 22 & \text{SHLD} & 2505\text{H} & \text{Store 16-bit result from H-L pair to 2505H} \\
+2009 & 05 & & & \text{Lower-order address byte (05H)} \\
+200\text{A} & 25 & & & \text{Higher-order address byte (25H)} \\
+200\text{B} & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 11: 16-Bit Addition using DAD
+START:  LHLD 2501H        ; Load HL with 1st 16-bit operand (L=[2501H], H=[2502H])
+        XCHG              ; Move 1st operand into DE pair
+        LHLD 2503H        ; Load HL with 2nd 16-bit operand (L=[2503H], H=[2504H])
+        DAD D             ; HL = HL + DE (16-bit addition)
+        SHLD 2505H        ; Store 16-bit sum (L->[2505H], H->[2506H])
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Test Data:}
+\begin{itemize}
+  \item Operand 1: $(2501\text{H}) = 96\text{H}$, $(2502\text{H}) = 5\text{AH} \implies 5\text{A}96\text{H}$
+  \item Operand 2: $(2503\text{H}) = 4\text{EH}$, $(2504\text{H}) = 8\text{FH} \implies 8\text{F}4\text{EH}$
+  \item Calculation: $5\text{A}96\text{H} + 8\text{F}4\text{EH} = \text{E}9\text{E}4\text{H}$
+  \item Output: $(2505\text{H}) = \text{E4H}$ (lower byte), $(2506\text{H}) = \text{E9H}$ (higher byte)
+\end{itemize}
+
+\subsubsection{Program 12: One's Complement of an 8-Bit Number (Section 5.13)}
+\textbf{Problem Statement:} Find the 1's complement of an 8-bit number stored at $2501\text{H}$ and store the result at $2502\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & \text{3A} & \text{LDA} & 2501\text{H} & \text{Load accumulator with data from 2501H} \\
+2001 & 01 & & & \text{Lower-order address byte (01H)} \\
+2002 & 25 & & & \text{Higher-order address byte (25H)} \\
+2003 & 2\text{F} & \text{CMA} & & \text{Invert all bits of accumulator (A <- NOT A)} \\
+2004 & 32 & \text{STA} & 2502\text{H} & \text{Store 1's complement result to 2502H} \\
+2005 & 02 & & & \text{Lower-order address byte (02H)} \\
+2006 & 25 & & & \text{Higher-order address byte (25H)} \\
+2007 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 12: 1's Complement of an 8-bit Number
+START:  LDA 2501H         ; Load byte into Accumulator
+        CMA               ; Complement Accumulator bits (bitwise NOT)
+        STA 2502H         ; Store 1's complement to 2502H
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Test Data:}
+\begin{itemize}
+  \item Input: $(2501\text{H}) = \text{E4H}$ ($1110\,0100_2$)
+  \item Calculation: $\overline{1110\,0100_2} = 0001\,1011_2 = 1\text{BH}$
+  \item Output: $(2502\text{H}) = 1\text{BH}$
+\end{itemize}
+
+\subsubsection{Program 13: Two's Complement of an 8-Bit Number (Section 5.14)}
+\textbf{Problem Statement:} Find the 2's complement of an 8-bit number stored at $2501\text{H}$ and store the result at $2502\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & \text{3A} & \text{LDA} & 2501\text{H} & \text{Load accumulator with data from 2501H} \\
+2001 & 01 & & & \text{Lower-order address byte (01H)} \\
+2002 & 25 & & & \text{Higher-order address byte (25H)} \\
+2003 & 2\text{F} & \text{CMA} & & \text{Invert all bits of accumulator} \\
+2004 & \text{3C} & \text{INR} & \text{A} & \text{Add 1 to accumulator (A <- A + 1)} \\
+2005 & 32 & \text{STA} & 2502\text{H} & \text{Store 2's complement result to 2502H} \\
+2006 & 02 & & & \text{Lower-order address byte (02H)} \\
+2007 & 25 & & & \text{Higher-order address byte (25H)} \\
+2008 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 13: 2's Complement of an 8-bit Number
+START:  LDA 2501H         ; Load byte into Accumulator
+        CMA               ; Form 1's complement (invert bits)
+        INR A             ; Add 1 to form 2's complement
+        STA 2502H         ; Store 2's complement to 2502H
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Test Data:}
+\begin{itemize}
+  \item Input: $(2501\text{H}) = 96\text{H}$ ($1001\,0110_2$)
+  \item Calculation: 1's complement = $0110\,1001_2 = 69\text{H}$; 2's complement = $69\text{H} + 1 = 6\text{AH}$ ($0110\,1010_2$)
+  \item Output: $(2502\text{H}) = 6\text{AH}$
+\end{itemize}
+
+\subsubsection{Program 14: Mask Off Lowest Nibble of an 8-Bit Number (Section 5.20)}
+\textbf{Problem Statement:} Mask off the lowest nibble (bits $D_3-D_0$) of an 8-bit number stored at $2501\text{H}$ and store the result at $2502\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & \text{3A} & \text{LDA} & 2501\text{H} & \text{Load accumulator with data from 2501H} \\
+2001 & 01 & & & \text{Lower-order address byte (01H)} \\
+2002 & 25 & & & \text{Higher-order address byte (25H)} \\
+2003 & \text{E6} & \text{ANI} & \text{F0H} & \text{Bitwise AND immediate F0H with accumulator} \\
+2004 & \text{F0} & & & \text{Immediate mask byte F0H} \\
+2005 & 32 & \text{STA} & 2502\text{H} & \text{Store masked result to memory 2502H} \\
+2006 & 02 & & & \text{Lower-order address byte (02H)} \\
+2007 & 25 & & & \text{Higher-order address byte (25H)} \\
+2008 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 14: Mask Off Lowest Nibble (D3-D0)
+START:  LDA 2501H         ; Load byte into Accumulator
+        ANI F0H           ; AND with 1111 0000b to clear lowest 4 bits
+        STA 2502H         ; Store masked result to 2502H
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Test Data:}
+\begin{itemize}
+  \item Input: $(2501\text{H}) = \text{A8H}$ ($1010\,1000_2$)
+  \item Calculation: $1010\,1000_2 \text{ AND } 1111\,0000_2 = 1010\,0000_2 = \text{A0H}$
+  \item Output: $(2502\text{H}) = \text{A0H}$
+\end{itemize}
+
+\subsubsection{Program 15: Block Transfer of N Bytes (Section 5.21)}
+\textbf{Problem Statement:} Transfer a block of $N$ data bytes from source starting at $2501\text{H}$ to destination starting at $2551\text{H}$. The count $N$ is stored at $2500\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2500H} & \text{Load H-L pair with address 2500H} \\
+2001 & 00 & & & \text{Lower-order byte (00H)} \\
+2002 & 25 & & & \text{Higher-order byte (25H)} \\
+2003 & \text{4E} & \text{MOV} & \text{C, M} & \text{Load count N from 2500H into register C} \\
+2004 & 23 & \text{INX} & \text{H} & \text{Increment H-L to 2501H (source start)} \\
+2005 & 11 & \text{LXI} & \text{D, 2551H} & \text{Load D-E with destination address 2551H} \\
+2006 & 51 & & & \text{Lower-order byte (51H)} \\
+2007 & 25 & & & \text{Higher-order byte (25H)} \\
+2008 & \text{7E} & \text{MOV} & \text{A, M} & \text{LOOP: Move source byte at [HL] into A} \\
+2009 & 12 & \text{STAX} & \text{D} & \text{Store byte into destination [DE]} \\
+200\text{A} & 23 & \text{INX} & \text{H} & \text{Increment source pointer H-L} \\
+200\text{B} & 13 & \text{INX} & \text{D} & \text{Increment destination pointer D-E} \\
+200\text{C} & 0\text{D} & \text{DCR} & \text{C} & \text{Decrement byte counter C} \\
+200\text{D} & \text{C2} & \text{JNZ} & 2008\text{H} & \text{Jump to LOOP (2008H) if C != 0} \\
+200\text{E} & 08 & & & \text{Lower address byte (08H)} \\
+200\text{F} & 20 & & & \text{Higher address byte (20H)} \\
+2010 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 15: Block Transfer of N Bytes
+START:  LXI H, 2500H      ; Point HL to block count address
+        MOV C, M          ; Load count N into counter register C
+        INX H             ; Advance HL to start of source array (2501H)
+        LXI D, 2551H      ; Point DE to start of destination array
+LOOP:   MOV A, M          ; Fetch source byte into Accumulator
+        STAX D            ; Store byte into destination memory [DE]
+        INX H             ; Advance source pointer
+        INX D             ; Advance destination pointer
+        DCR C             ; Decrement counter
+        JNZ LOOP          ; Repeat loop until C reaches 0
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Test Data:}
+\begin{itemize}
+  \item Count: $(2500\text{H}) = 05\text{H}$ ($N = 5$)
+  \item Source: $(2501\text{H})=06\text{H}, (2502\text{H})=16\text{H}, (2503\text{H})=02\text{H}, (2504\text{H})=66\text{H}, (2505\text{H})=39\text{H}$
+  \item Destination Output: $(2551\text{H})=06\text{H}, (2552\text{H})=16\text{H}, (2553\text{H})=02\text{H}, (2554\text{H})=66\text{H}, (2555\text{H})=39\text{H}$
+\end{itemize}
+
+\subsubsection{Program 16: Block Transfer of N Bytes in Reverse Order (Section 5.22)}
+\textbf{Problem Statement:} Transfer a block of $N$ data bytes from source starting at $2501\text{H}$ to destination starting at $2551\text{H}$ in reverse order. Count $N$ is at $2500\text{H}$.
+
+\[
+\begin{array}{|c|c|l|l|l|}
+\hline
+\textbf{Address} & \textbf{Opcode} & \textbf{Mnemonic} & \textbf{Operand} & \textbf{Comments} \\
+\hline
+2000 & 21 & \text{LXI} & \text{H, 2500H} & \text{Load H-L pair with address 2500H} \\
+2001 & 00 & & & \text{Lower-order byte (00H)} \\
+2002 & 25 & & & \text{Higher-order byte (25H)} \\
+2003 & \text{4E} & \text{MOV} & \text{C, M} & \text{Load count N into counter C} \\
+2004 & 23 & \text{INX} & \text{H} & \text{Increment H-L to 2501H (source start)} \\
+2005 & 11 & \text{LXI} & \text{D, 2555H} & \text{Point D-E to end of destination 2555H} \\
+2006 & 55 & & & \text{Lower-order byte (55H)} \\
+2007 & 25 & & & \text{Higher-order byte (25H)} \\
+2008 & \text{7E} & \text{MOV} & \text{A, M} & \text{LOOP: Move source byte into A} \\
+2009 & 12 & \text{STAX} & \text{D} & \text{Store byte into destination [DE]} \\
+200\text{A} & 23 & \text{INX} & \text{H} & \text{Increment source pointer H-L} \\
+200\text{B} & 1\text{B} & \text{DCX} & \text{D} & \text{Decrement destination pointer D-E} \\
+200\text{C} & 0\text{D} & \text{DCR} & \text{C} & \text{Decrement counter C} \\
+200\text{D} & \text{C2} & \text{JNZ} & 2008\text{H} & \text{Jump to LOOP (2008H) if C != 0} \\
+200\text{E} & 08 & & & \text{Lower address byte (08H)} \\
+200\text{F} & 20 & & & \text{Higher address byte (20H)} \\
+2010 & 76 & \text{HLT} & & \text{Halt processor} \\
+\hline
+\end{array}
+\]
+
+\begin{code}{assembly}
+; Program 16: Block Transfer in Reverse Order
+START:  LXI H, 2500H      ; Point HL to count address
+        MOV C, M          ; Load count N into register C
+        INX H             ; Advance HL to start of source array (2501H)
+        LXI D, 2555H      ; Point DE to the END of destination array
+LOOP:   MOV A, M          ; Fetch source byte
+        STAX D            ; Store byte into destination memory [DE]
+        INX H             ; Advance source pointer forward
+        DCX D             ; Move destination pointer backward
+        DCR C             ; Decrement counter
+        JNZ LOOP          ; Repeat loop until C reaches 0
+        HLT               ; Halt
+\end{code}
+\textbf{Sample Test Data:}
+\begin{itemize}
+  \item Count: $(2500\text{H}) = 05\text{H}$
+  \item Source: $(2501\text{H})=06\text{H}, (2502\text{H})=16\text{H}, (2503\text{H})=02\text{H}, (2504\text{H})=66\text{H}, (2505\text{H})=39\text{H}$
+  \item Destination Output (Reversed):
+    $(2551\text{H})=39\text{H}, (2552\text{H})=66\text{H}, (2553\text{H})=02\text{H}, (2554\text{H})=16\text{H}, (2555\text{H})=06\text{H}$
+\end{itemize}
+
+\subsection{Advanced Curriculum Programs}
+
+\subsubsection{Finding the Largest Number in an Array}
+\begin{code}{assembly}
+; Problem: Find the maximum 8-bit unsigned value in an array of N elements
+; Starting address of array: 2050H (First byte is array length N)
+
+START:  LXI H, 2050H      ; Point HL to start of array data
+        MOV C, M          ; Load count N into register C
+        DCR C             ; Decrement count (N-1 comparisons)
+        INX H             ; Point to first data element
+        MOV A, M          ; Initialize maximum candidate in A
+LOOP:   INX H             ; Point to next element
+        CMP M             ; Compare A with [HL]
+        JNC SKIP          ; If A >= [HL], skip replacement
+        MOV A, M          ; If [HL] > A, replace maximum with [HL]
+SKIP:   DCR C             ; Decrement counter
+        JNZ LOOP          ; Repeat until all elements evaluated
+        STA 3000H         ; Store largest element at 3000H
+        HLT               ; Halt processor
+\end{code}
+
+\subsubsection{Bubble Sort Array in Ascending Order}
+\begin{code}{assembly}
+; Sort an array of N numbers in ascending order
+START:  MVI B, 04H        ; Outer loop counter = (N - 1)
+OUTER:  LXI H, 2050H      ; Initialize array pointer
+        MOV C, B          ; Inner loop counter = remaining passes
+INNER:  MOV A, M          ; Load current element into A
+        INX H             ; Advance pointer to next element
+        CMP M             ; Compare element [i] with [i+1]
+        JC NO_SWAP        ; If [i] < [i+1], already sorted
+        MOV D, M          ; If out of order, perform swap using D:
+        MOV M, A          ; [i+1] = A
+        DCX H             ; Back up pointer to [i]
+        MOV M, D          ; [i] = D
+        INX H             ; Restore pointer to [i+1]
+NO_SWAP:DCR C             ; Decrement inner pass counter
+        JNZ INNER         ; Repeat inner loop
+        DCR B             ; Decrement outer pass counter
+        JNZ OUTER         ; Repeat outer loop
+        HLT               ; Halt
+\end{code}
+
+\begin{check}{Array Traversal with Register Indirect Addressing}
+In 8085 assembly, when traversing a contiguous array in memory using the HL register pair, which instruction advances the pointer to the next consecutive memory location?
+\item \texttt{INR M}
+\item \texttt{INX H} [correct]
+\item \texttt{DAD H}
+\item \texttt{ADI 01H}
+\explanation{\texttt{INX H} increments the 16-bit register pair HL by 1 without altering any status flags, effectively pointing to the next sequential byte in memory. \texttt{INR M} would increment the 8-bit data stored in memory at [HL], not the memory address pointer itself.}
+\end{check}

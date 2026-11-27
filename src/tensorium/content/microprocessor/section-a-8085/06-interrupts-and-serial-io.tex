@@ -1,0 +1,126 @@
+\section{8085 Hardware & Software Interrupts, SIM/RIM & Serial I/O}
+
+An interrupt is an asynchronous signal sent by an external device to request the immediate attention of the microprocessor. When interrupted, the CPU suspends its current program execution, saves the Program Counter onto the stack, and branches to an \textbf{Interrupt Service Routine (ISR)}.
+
+\subsection{Classification of 8085 Interrupts}
+
+Interrupts in the 8085 are classified along three dimensions:
+
+\begin{enumerate}
+  \item \textbf{Hardware vs. Software:} Hardware interrupts are initiated by physical signals applied to external CPU pins; software interrupts are initiated by inserting \texttt{RST n} instructions into code.
+  \item \textbf{Vectored vs. Non-Vectored:} In vectored interrupts, the CPU branches to a fixed, pre-determined memory address wired into the silicon. In non-vectored interrupts, the interrupting device must place an instruction byte (typically a \texttt{CALL} or \texttt{RST}) onto the data bus during the interrupt acknowledge cycle.
+  \item \textbf{Maskable vs. Non-Maskable:} Maskable interrupts can be disabled or delayed by software instructions (\texttt{DI}, \texttt{SIM}); non-maskable interrupts cannot be disabled and must be serviced immediately.
+\end{enumerate}
+
+\subsection{Hardware Interrupt Specifications and Vector Addresses}
+
+The 8085 provides five hardware interrupt input pins arranged in strict hardware priority order:
+
+\[
+\begin{array}{|l|c|c|l|c|}
+\hline
+\textbf{Interrupt} & \textbf{Priority} & \textbf{Trigger Type} & \textbf{Maskability} & \textbf{Vector Address (Hex)} \\
+\hline
+\text{TRAP (RST 4.5)} & 1\text{ (Highest)} & \text{Edge and Level} & \text{Non-Maskable} & 0024\text{H} \\
+\text{RST 7.5} & 2 & \text{Rising-Edge} & \text{Maskable (via SIM)} & 003\text{C}\text{H} \\
+\text{RST 6.5} & 3 & \text{High-Level} & \text{Maskable (via SIM)} & 0034\text{H} \\
+\text{RST 5.5} & 4 & \text{High-Level} & \text{Maskable (via SIM)} & 002\text{C}\text{H} \\
+\text{INTR} & 5\text{ (Lowest)} & \text{High-Level} & \text{Maskable (via EI/DI)} & \text{Non-Vectored} \\
+\hline
+\end{array}
+\]
+
+\begin{note}{info}{Vector Address Formula}
+For vectored interrupts, the 16-bit target address is computed by multiplying the restart number by $8$:
+\[
+\text{Vector Address} = (\text{Restart Number}) \times 8
+\]
+\begin{itemize}
+  \item For \textbf{TRAP (RST 4.5):} $4.5 \times 8 = 36_{10} = 0024\text{H}$
+  \item For \textbf{RST 5.5:} $5.5 \times 8 = 44_{10} = 002\text{C}\text{H}$
+  \item For \textbf{RST 6.5:} $6.5 \times 8 = 52_{10} = 0034\text{H}$
+  \item For \textbf{RST 7.5:} $7.5 \times 8 = 60_{10} = 003\text{C}\text{H}$
+\end{itemize}
+\end{note}
+
+\sketch{/diagrams/8085-interrupt-priority-ladder.svg}{Fig 6.1: 8085 Hardware Interrupt Priority Hierarchy & Vector Memory Addresses}
+
+\subsection{Software Interrupts (RST 0 - RST 7)}
+
+The 8085 supports eight single-byte software restart instructions:
+
+\[
+\begin{array}{|c|c|c|}
+\hline
+\textbf{Instruction} & \textbf{Opcode} & \textbf{Vector Address} \\
+\hline
+\texttt{RST 0} & \text{C7H} & 0000\text{H} \\
+\texttt{RST 1} & \text{CFH} & 0008\text{H} \\
+\texttt{RST 2} & \text{D7H} & 0010\text{H} \\
+\texttt{RST 3} & \text{DFH} & 0018\text{H} \\
+\texttt{RST 4} & \text{E7H} & 0020\text{H} \\
+\texttt{RST 5} & \text{EFH} & 0028\text{H} \\
+\texttt{RST 6} & \text{F7H} & 0030\text{H} \\
+\texttt{RST 7} & \text{FFH} & 0038\text{H} \\
+\hline
+\end{array}
+\]
+
+\subsection{Interrupt Masking: SIM and RIM Instructions}
+
+Masking for RST 7.5, 6.5, and 5.5 is controlled through the Accumulator using the \texttt{SIM} (Set Interrupt Mask) and \texttt{RIM} (Read Interrupt Mask) instructions.
+
+\subsubsection{Bit Format of the SIM Instruction}
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+\text{SOD} & \text{SOE} & X & \text{R7.5} & \text{MSE} & \text{M7.5} & \text{M6.5} & \text{M5.5} \\
+\hline
+\end{array}
+\]
+\begin{itemize}
+  \item \textbf{SOD (Bit 7):} Serial Output Data to be latched onto pin 4.
+  \item \textbf{SOE (Bit 6):} Serial Output Enable ($1 = \text{enable SOD output}$, $0 = \text{ignore bit 7}$).
+  \item \textbf{R7.5 (Bit 4):} Reset RST 7.5 flip-flop ($1 = \text{force clear pending RST 7.5 request}$).
+  \item \textbf{MSE (Bit 3):} Mask Set Enable ($1 = \text{apply mask bits } D_2-D_0$, $0 = \text{preserve masks}$).
+  \item \textbf{M7.5, M6.5, M5.5 (Bits 2-0):} Mask bits ($1 = \text{Masked/Disabled}$, $0 = \text{Unmasked/Enabled}$).
+\end{itemize}
+
+\subsubsection{Bit Format of the RIM Instruction}
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+\text{SID} & \text{I7.5} & \text{I6.5} & \text{I5.5} & \text{IE} & \text{M7.5} & \text{M6.5} & \text{M5.5} \\
+\hline
+\end{array}
+\]
+\begin{itemize}
+  \item \textbf{SID (Bit 7):} Current logic level on the Serial Input Data (pin 5).
+  \item \textbf{I7.5, I6.5, I5.5 (Bits 6-4):} Pending interrupt flags ($1 = \text{interrupt pending}$).
+  \item \textbf{IE (Bit 3):} Interrupt Enable status flag ($1 = \text{interrupts globally enabled}$).
+  \item \textbf{M7.5, M6.5, M5.5 (Bits 2-0):} Current mask status for each line.
+\end{itemize}
+
+\begin{widget}{8085-interrupts}
+\end{widget}
+
+\subsection{Serial I/O Communication: SID and SOD}
+
+The 8085 provides two dedicated serial communication pins:
+\begin{itemize}
+  \item \textbf{SID (Serial Input Data, Pin 5):} Reads a single serial bit directly into bit $D_7$ of the Accumulator when \texttt{RIM} is executed.
+  \item \textbf{SOD (Serial Output Data, Pin 4):} Latches bit $D_7$ of the Accumulator out to external circuitry when \texttt{SIM} is executed with $SOE = 1$ ($D_6 = 1$).
+\end{itemize}
+
+\begin{check}{SIM Instruction Mask Construction}
+To unmask RST 7.5 and RST 5.5, while masking RST 6.5, what hex byte should be loaded into Accumulator before executing \texttt{SIM}? (Ignore serial I/O).
+\item $08\text{H}$
+\item $0\text{A}\text{H}$ [correct]
+\item $1\text{B}\text{H}$
+\item $02\text{H}$
+\explanation{In the SIM word: MSE (bit 3) must be 1 to enable mask modification. M7.5 (bit 2) = 0 (unmask), M6.5 (bit 1) = 1 (mask), M5.5 (bit 0) = 0 (unmask). Binary: 0000 1010b = 0AH.}
+\end{check}
