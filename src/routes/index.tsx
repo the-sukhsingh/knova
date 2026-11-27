@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, Cpu, Database, GitPullRequest, Globe, MessageSquare, Network, Search } from 'lucide-react'
 import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
@@ -7,6 +7,7 @@ import { GoogleSignInButton } from '#/components/google-sign-in-button'
 import { MobileNav } from '#/components/mobile-nav'
 import { validateLibrarySearch, type LibrarySearch } from '#/lib/library-search'
 import '../homepage.css'
+import { readReadingHistory, READING_HISTORY_KEY, COMPLETED_CHAPTERS_KEY } from '../lib/reading-history'
 
 export const Route = createFileRoute('/')({
   validateSearch: validateLibrarySearch,
@@ -81,6 +82,8 @@ function Home() {
           </div>
         </section>
 
+        <ContinueReading lessons={lessons} />
+
         <section id="library" className="site-frame home-library" aria-labelledby="library-title" tabIndex={-1}>
           <div className="home-library-heading">
             <div><p className="home-kicker">The library</p><h2 id="library-title">What are you studying?</h2></div>
@@ -146,6 +149,39 @@ function Home() {
       <footer className="site-frame footer"><span>Commonroom</span><a href="#top">Back to top</a></footer>
     </div>
   )
+}
+
+function ContinueReading({ lessons }: { lessons: Lesson[] }) {
+  const [saved, setSaved] = useState<ReturnType<typeof readReadingHistory>>(null)
+  useEffect(() => {
+    const refresh = () => setSaved(readReadingHistory())
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || event.key === READING_HISTORY_KEY || event.key === COMPLETED_CHAPTERS_KEY) refresh()
+    }
+    refresh()
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pageshow', refresh)
+    return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('pageshow', refresh) }
+  }, [])
+  const lesson = saved && lessons.find((item) => item.slug === saved.history.slug)
+  if (!saved || !lesson) return null
+  const ids = [...new Set(saved.history.courseIds)]
+  const complete = ids.filter((id) => saved.completedIds.includes(id)).length
+  const read = saved.completedIds.includes(saved.history.chapterId)
+  return <section className="site-frame home-resume" aria-labelledby="resume-title">
+    <div className="home-resume-copy">
+      <p className="home-kicker" id="resume-title">{read ? 'Your last chapter' : 'Continue reading'}</p>
+      <Link to="/lessons/$slug" params={{ slug: lesson.slug }} className="home-resume-title">{lesson.title}</Link>
+      <span>{lesson.subject} · {lesson.readMinutes} min read</span>
+    </div>
+    <div className="home-resume-progress">
+      <span>{complete} of {ids.length} chapters read</span>
+      <progress value={complete} max={ids.length || 1} aria-label={`Reading progress in ${lesson.subject}`} />
+      <small>Saved on this device</small>
+    </div>
+    <Link className="button-primary" to="/lessons/$slug" params={{ slug: lesson.slug }}>{read ? 'Review chapter' : 'Continue'}<ArrowRight size={14} aria-hidden="true" /></Link>
+    <button type="button" className="home-resume-dismiss" aria-label="Dismiss reading history" onClick={() => { try { localStorage.removeItem(READING_HISTORY_KEY) } catch {} setSaved(null) }}>Dismiss</button>
+  </section>
 }
 
 const subjectIcons = new Map<string, typeof BookOpen>([
