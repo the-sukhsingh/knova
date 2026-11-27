@@ -9,12 +9,17 @@ import { flushLearningEvents, initializeFlagsmith, trackLearningEvent } from '#/
 import { createSupabaseBrowserClient } from '#/lib/supabase/client'
 import { validateLibrarySearch } from '#/lib/library-search'
 import type { Lesson } from '#/data/lessons'
+import '../tensorium-design.css'
+import workspaceCss from '../tensorium/workspace.css?url'
+import { ALL_UP_CHAPTERS } from '../tensorium/lib/content-service'
+import { DocumentCompiler } from '../tensorium/lib/document-compiler'
 
 export const Route = createFileRoute('/lessons/$slug')({
   validateSearch: validateLibrarySearch,
   loader: ({ params }) => getPublishedLesson({ data: params.slug }),
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `${loaderData.title} | Commonroom` : 'Lesson unavailable | Commonroom' }],
+    links: [{ rel: 'stylesheet', href: workspaceCss }],
   }),
   component: LessonPage,
 })
@@ -89,6 +94,7 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
   }, [])
 
   const firstQuizIndex = lesson.sections.findIndex((section) => section.kind === 'quiz')
+  const fullChapter = ALL_UP_CHAPTERS.find((chapter) => chapter.slug === lesson.slug)
 
   async function sendFeedback(value: 'up' | 'down') {
     setFeedbackPending(true)
@@ -139,7 +145,7 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
   }
 
   return (
-    <main className="site-frame lesson-page">
+    <main className="site-frame lesson-page lesson-design">
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>commonroom<span className="brand-period">.</span></span></Link>
         <nav className="main-nav" aria-label="Main navigation"><Link to="/" search={librarySearch} hash="library" className="nav-active">Library</Link><a href="/#how-it-works">How it works</a><a href="/#contributors">Contributors</a><Link to="/review">Editor desk</Link><Link to="/profile">Profile</Link></nav>
@@ -160,6 +166,21 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
             <a href="#propose">Suggest an edit</a>
           </nav>
 
+          {fullChapter ? (
+            <div className="ws-lesson">
+              <div className="ws-frame">
+                <div className="ws-reader">
+                  <DocumentCompiler
+                    source={fullChapter.source}
+                    decoders={fullChapter.decoders}
+                    chapterTitle={fullChapter.title}
+                    showFormulas={true}
+                    highlightCode={true}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : (
           <div className="reader-prose">
             {lesson.sections.map((section, index) => {
               if (section.kind === 'heading') return <h2 key={index}>{section.text}</h2>
@@ -169,6 +190,7 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
               return <p key={index}>{section.text}</p>
             })}
           </div>
+          )}
 
           {lesson.sources.length > 0 && (
             <section id="sources" className="sources-panel" aria-labelledby="sources-title" tabIndex={-1}>
