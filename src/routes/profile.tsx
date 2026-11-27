@@ -29,7 +29,7 @@ function ProfilePage() {
     try {
       const result = await updateMyProfile({ data: { displayName, leaderboardOptIn } })
       if (result.status === 'saved') setMessage('Your profile settings are saved.')
-      else if (result.status === 'sign-in-required') setMessage('Sign in with Google to edit your profile.')
+      else if (result.status === 'sign-in-required') setMessage('Sign in to edit your profile.')
       else setMessage('We couldn’t save your settings. Please try again.')
     } catch {
       setMessage('Choose a display name between 2 and 40 characters, then try again.')
@@ -52,7 +52,7 @@ function ProfilePage() {
         <p>Your display name appears beside lessons you help publish. The leaderboard is optional and stays off until you turn it on.</p>
 
         {status === 'not-configured' && <div className="profile-state"><CircleHelp size={20} /><span>Connect Supabase to save profile settings.</span></div>}
-        {status === 'sign-in-required' && <div className="profile-state"><CircleHelp size={20} /><span>Sign in with Google before editing your profile.</span></div>}
+        {status === 'sign-in-required' && <div className="profile-state"><CircleHelp size={20} /><span>Sign in before editing your profile.</span></div>}
         {status === 'error' && <div className="profile-state"><CircleHelp size={20} /><span>We couldn’t load your profile. Try signing in again.</span></div>}
 
         {status === 'ready' && <form className="profile-form" onSubmit={saveProfile}>

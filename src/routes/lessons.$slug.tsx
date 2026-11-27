@@ -110,7 +110,7 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
         void trackLearningEvent('feedback_submitted')
       } else if (result.status === 'sign-in-required') {
         setFeedbackNeedsSignIn(true)
-        setFeedbackMessage('Sign in with Google to send feedback.')
+        setFeedbackMessage('Sign in to send feedback.')
       } else if (result.status === 'not-configured') {
         window.localStorage.setItem(`commonroom-feedback:${lesson.slug}`, value)
         setFeedback(value)
