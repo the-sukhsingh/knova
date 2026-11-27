@@ -18,6 +18,8 @@ import { SelfCheck } from '../components/interactive/self-check'
 import { IconAlertTriangle, IconCheck, IconCopy, IconInfo } from '../components/ui/icons'
 import { useToast } from '../components/feedback/toast'
 import { cn } from './utils'
+import { blockKey, type ServedEdit } from '../../lib/content-rollout'
+import { CommunityEdit } from '../../components/community-edit'
 
 export interface DecodersMap {
   [key: string]: {
@@ -29,6 +31,7 @@ export interface DecodersMap {
 }
 
 export interface DocumentCompilerProps {
+  edits?: ServedEdit[]
   source?: string
   nodes?: AstNode[]
   decoders?: DecodersMap
@@ -1308,6 +1311,7 @@ function CodeExample({ code, language, highlightCode }: {
 }
 
 interface ReadingOptions {
+  edits?: ServedEdit[]
   decoders: DecodersMap
   showFormulas: boolean
   highlightCode: boolean
@@ -1323,8 +1327,12 @@ function renderAstNodes(nodes: AstNode[], options: ReadingOptions): React.ReactN
         const Heading = node.level <= 2 ? 'h2' : node.level === 3 ? 'h3' : 'h4'
         return <Heading key={index} id={node.id}>{renderText(node.text)}</Heading>
       }
-      case 'paragraph':
-        return <p key={index}>{renderText(node.text)}</p>
+      case 'paragraph': {
+        const key = blockKey(index, node.text)
+        const original = <p data-edit-key={key} data-edit-source={node.text}>{renderText(node.text)}</p>
+        const edit = options.edits?.find((edit) => edit.blockKey === key && edit.original === node.text)
+        return edit ? <CommunityEdit key={index} edit={edit} original={original}><p>{renderText(edit.replacement)}</p></CommunityEdit> : <React.Fragment key={index}>{original}</React.Fragment>
+      }
       case 'display_math':
         return <DisplayMath key={index} formula={node.formula} showFormulas={showFormulas} />
       case 'table':
@@ -1361,7 +1369,8 @@ function renderAstNodes(nodes: AstNode[], options: ReadingOptions): React.ReactN
         return <CodeExample key={index} code={node.code} language={node.language} highlightCode={highlightCode} />
       case 'figure':
         return (
-          <figure key={index} className="ws-sketch-figure">
+          <EditableFigure key={index} node={node} index={index} edits={options.edits}>
+          <figure className="ws-sketch-figure" data-edit-key={blockKey(index,node.src)} data-edit-source={node.src}>
             <div className="ws-sketch-card">
               <img
                 src={node.src}
@@ -1375,6 +1384,7 @@ function renderAstNodes(nodes: AstNode[], options: ReadingOptions): React.ReactN
               </figcaption>
             )}
           </figure>
+          </EditableFigure>
         )
       case 'callout': {
         const Icon = node.kind === 'warning' ? IconAlertTriangle : node.kind === 'tip' ? IconCheck : IconInfo
@@ -1383,7 +1393,7 @@ function renderAstNodes(nodes: AstNode[], options: ReadingOptions): React.ReactN
             <Icon size={18} />
             <div>
               <strong>{node.title}</strong>
-              <div className="ws-reading-note-body">{renderAstNodes(node.children, options)}</div>
+              <div className="ws-reading-note-body">{renderAstNodes(node.children, { ...options, edits: [] })}</div>
             </div>
           </aside>
         )
@@ -1403,7 +1413,11 @@ function renderAstNodes(nodes: AstNode[], options: ReadingOptions): React.ReactN
       }
       case 'widget': {
         const Widget = widgets[node.name]
-        return Widget ? <div className="ws-experiment" key={index}><Widget /></div> : null
+        if (!Widget) return null
+        const key = blockKey(index,node.name)
+        const original = <div className="ws-experiment" data-edit-key={key} data-edit-source={node.name}><Widget /></div>
+        const edit = options.edits?.find((edit)=>edit.blockKey===key && edit.original===node.name)
+        return edit ? <CommunityEdit key={index} edit={edit} original={original}><figure><img src={edit.replacement} alt="Community illustration" loading="lazy" referrerPolicy="no-referrer" /></figure></CommunityEdit> : <React.Fragment key={index}>{original}</React.Fragment>
       }
       case 'math_decoder': {
         const decoder = decoders[node.id]
@@ -1418,7 +1432,13 @@ function renderAstNodes(nodes: AstNode[], options: ReadingOptions): React.ReactN
   })
 }
 
+function EditableFigure({ node, index, edits, children }: { node: Extract<AstNode,{type:'figure'}>; index:number; edits?:ServedEdit[]; children:React.ReactNode }) {
+  const edit=edits?.find((edit)=>edit.blockKey===blockKey(index,node.src)&&edit.original===node.src)
+  return edit ? <CommunityEdit edit={edit} original={children}><figure className="ws-sketch-figure"><img src={edit.replacement} alt={node.alt||node.caption||'Community illustration'} loading="lazy" referrerPolicy="no-referrer" />{node.caption&&<figcaption>{node.caption}</figcaption>}</figure></CommunityEdit> : children
+}
+
 export function DocumentCompiler({
+  edits,
   source = '',
   nodes,
   decoders = {},
@@ -1431,7 +1451,7 @@ export function DocumentCompiler({
 
   return (
     <div className={cn('ws-document', className)}>
-      {renderAstNodes(parsed, { decoders, showFormulas, highlightCode })}
+      {renderAstNodes(parsed, { decoders, showFormulas, highlightCode, edits })}
     </div>
   )
 }
