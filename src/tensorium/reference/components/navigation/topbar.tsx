@@ -21,25 +21,15 @@ export function FloatingControls({ onOpenCommand, onToggleMobileMenu }: Floating
   const { preferences } = useWorkspacePreferences()
 
   return (
-    <>
-      {/* Mobile-only floating drawer trigger at top-left (hidden on lg+ where rail is visible) */}
-      <div className="fixed top-3.5 left-4 z-30 lg:hidden font-sans">
+    <div className="ws-top-actions" role="toolbar" aria-label="Workspace controls">
         <button
           type="button"
-          className="h-9 w-9 rounded-xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100/90 dark:hover:bg-zinc-800/90 flex items-center justify-center shadow-xs transition-colors active:scale-95"
+          className="ws-mobile-trigger ws-icon-button"
           aria-label="Open curriculum navigation"
           onClick={onToggleMobileMenu}
         >
           <IconMenu size={17} />
         </button>
-      </div>
-
-      {/* Floating top-right utility dock */}
-      <div
-        className="fixed top-3.5 right-4 z-30 flex items-center gap-0.5 p-1 rounded-xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md shadow-xs font-sans"
-        role="toolbar"
-        aria-label="Workspace controls"
-      >
         {/* Search Trigger */}
         <button
           type="button"
@@ -95,8 +85,7 @@ export function FloatingControls({ onOpenCommand, onToggleMobileMenu }: Floating
             {preferences.displayName}
           </span>
         </Link>
-      </div>
-    </>
+    </div>
   )
 }
 

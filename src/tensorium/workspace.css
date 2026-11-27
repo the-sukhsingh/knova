@@ -23,7 +23,7 @@
   --ws-cover: #dce8d4;
   --ws-cover-ink: #314d34;
   --ws-cover-rule: #7d9b79;
-  --ws-toolbar-height: 0px;
+  --ws-toolbar-height: 56px;
   --ws-rail-width: 268px;
   --ws-radius: 12px;
   --ws-control-radius: 7px;
@@ -256,7 +256,7 @@ header h1 {
 .ws-sidebar[data-compact="true"] .ws-rail-modules { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ws-rule); }
 .ws-rail-number { font: 500 12px var(--font-mono); }
 
-.ws-main { min-width: 0; padding: 56px var(--ws-gutter) 64px; }
+.ws-main { min-width: 0; padding: 40px var(--ws-gutter) 64px; }
 .ws-frame { width: 100%; max-width: var(--ws-frame); margin-inline: auto; }
 .workspace[data-focus="true"] .ws-layout { display: block; }
 .workspace[data-focus="true"] { --ws-toolbar-height: 0px; }
@@ -780,20 +780,20 @@ ol.ws-doc-list { list-style: decimal; }
 
 /* Bespoke Microprocessor Hardware Masthead — Unsloped & Minimal */
 .ws-course-mast-microprocessor {
-  --plate-paper: #121316;
-  --plate-ink: #f4f4f5;
-  --plate-grid: rgba(255, 255, 255, 0.05);
-  --plate-point: #d4d4d8;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-radius: 12px !important;
-  background: #121316 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  --plate-paper: var(--ws-inset);
+  --plate-ink: var(--ws-ink);
+  --plate-grid: var(--ws-rule);
+  --plate-point: var(--ws-accent);
+  border: 1px solid var(--ws-rule) !important;
+  border-radius: 14px !important;
+  background: var(--ws-surface) !important;
+  box-shadow: var(--ws-shadow) !important;
 }
 
 .ws-course-mast-microprocessor .ws-course-intro {
-  background: #121316 !important;
-  color: #f4f4f5 !important;
-  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1.15fr) !important;
+  background: var(--ws-surface) !important;
+  color: var(--ws-ink) !important;
+  grid-template-columns: minmax(0, 1.1fr) minmax(240px, .8fr) !important;
   padding: clamp(24px, 4vw, 36px) !important;
   gap: clamp(20px, 3.5vw, 44px) !important;
   align-items: center !important;
@@ -816,29 +816,29 @@ ol.ws-doc-list { list-style: decimal; }
   font-weight: 650 !important;
   letter-spacing: -0.03em !important;
   line-height: 1.1 !important;
-  color: #f4f4f5 !important;
+  color: var(--ws-ink) !important;
 }
 
 .ws-course-mast-microprocessor .ws-course-copy p {
-  color: #a1a1aa !important;
+  color: var(--ws-subtle) !important;
   line-height: 1.6 !important;
 }
 
 .ws-course-mast-microprocessor .ws-meta {
-  color: #71717a !important;
+  color: var(--ws-muted) !important;
   font-size: 12px !important;
   letter-spacing: 0.01em !important;
 }
 
 .ws-course-mast-microprocessor .ws-progress {
-  background: #0e0f12 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: var(--ws-surface) !important;
+  border-top: 1px solid var(--ws-rule) !important;
   padding: 12px clamp(18px, 3vw, 32px) !important;
-  color: #a1a1aa !important;
+  color: var(--ws-muted) !important;
 }
 
 .ws-course-mast-microprocessor .ws-progress strong {
-  color: #f4f4f5 !important;
+  color: var(--ws-ink) !important;
   font-weight: 500 !important;
 }
 
@@ -848,19 +848,19 @@ ol.ws-doc-list { list-style: decimal; }
 }
 
 .ws-course-mast-microprocessor .ws-progress progress::-webkit-progress-bar {
-  background-color: #27272a !important;
+  background-color: var(--ws-inset) !important;
   border-radius: 9999px !important;
 }
 
 .ws-course-mast-microprocessor .ws-progress progress::-webkit-progress-value {
-  background: #e4e4e7 !important;
+  background: var(--ws-accent) !important;
   border-radius: 9999px !important;
 }
 
 .ws-course-mast-microprocessor .ws-button.ws-primary {
-  background: #27272a !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  color: #f4f4f5 !important;
+  background: var(--ws-action) !important;
+  border: 1px solid var(--ws-action) !important;
+  color: var(--ws-action-ink) !important;
   box-shadow: none !important;
   font-weight: 500 !important;
   font-size: 13px !important;
@@ -868,8 +868,8 @@ ol.ws-doc-list { list-style: decimal; }
 }
 
 .ws-course-mast-microprocessor .ws-button.ws-primary:hover {
-  background: #3f3f46 !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: var(--ws-action-hover) !important;
+  border-color: var(--ws-action-hover) !important;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -917,4 +917,18 @@ ol.ws-doc-list { list-style: decimal; }
   .ws-course-mast .ws-course-intro { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .ws-course-plate { min-height: 94px; max-width: 220px; }
   .ws-plate-fit { transform: rotate(-17deg); }
+}
+
+.ws-topbar { padding-inline: var(--ws-gutter); }
+.ws-topbar .ws-top-actions { min-height: 56px; }
+.ws-topbar .ws-top-actions > button,
+.ws-topbar .ws-top-actions > a { color: var(--ws-subtle); }
+.ws-topbar .ws-top-actions > button:hover,
+.ws-topbar .ws-top-actions > a:hover { color: var(--ws-ink); }
+.ws-topbar .ws-brand { color: var(--ws-ink); text-decoration: none; }
+
+@media (max-width: 620px) {
+  .ws-main { padding-block: 28px 40px; }
+  .ws-topbar { min-height: 54px; padding-inline: 14px; }
+  .ws-topbar .ws-top-actions { min-height: 54px; }
 }
