@@ -6,6 +6,7 @@ import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
 import { MobileNav } from '#/components/mobile-nav'
 import { validateLibrarySearch, type LibrarySearch } from '#/lib/library-search'
+import '../homepage.css'
 
 export const Route = createFileRoute('/')({
   validateSearch: validateLibrarySearch,
@@ -18,7 +19,6 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   const { lessons, leaderboard } = Route.useLoaderData()
-  const featuredLesson = lessons[0]
   const librarySearch = Route.useSearch()
   const navigate = Route.useNavigate()
   const searchInput = useRef<HTMLInputElement>(null)
@@ -32,9 +32,10 @@ function Home() {
     (!activeSubject || lesson.subject === activeSubject) &&
     `${lesson.title} ${lesson.subject} ${lesson.summary}`.toLowerCase().includes(query),
   )
+  const visibleSubjects = [...new Set(visibleLessons.map((lesson) => lesson.subject))]
 
   return (
-    <div id="top">
+    <div id="top" className="home-page">
       <header className="topbar site-frame commonroom-header">
         <Link to="/" className="brand" aria-label="Commonroom home">
           <span className="brand-mark"><BookOpenCheck size={17} strokeWidth={1.8} /></span>
@@ -43,9 +44,8 @@ function Home() {
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#library">Library</a>
           <a href="#how-it-works">About</a>
-          <a href="#contributors">People</a>
+          <a href="#contributors">Contributors</a>
           <Link to="/review">Editor desk</Link>
-          <Link to="/profile">Profile</Link>
         </nav>
         <div className="top-actions">
           <MobileNav />
@@ -55,35 +55,38 @@ function Home() {
 
       <main>
         <section className="home-hero" aria-labelledby="home-title">
-          <div className="site-frame home-hero-layout" data-featured={Boolean(featuredLesson)}>
+          <div className="site-frame home-hero-layout">
             <div className="home-hero-copy">
-              <p className="home-kicker">An open study library</p>
-              <h1 id="home-title">Understand the idea.<br /><span>Improve the explanation.</span></h1>
-              <p className="home-intro">Short, sourced lessons for what you’re studying. Read one, share what could be clearer, and help the next student.</p>
+              <p className="home-kicker">A study library, built together.</p>
+              <h1 id="home-title">A clearer way<br />to <span>understand.</span></h1>
+              <p className="home-intro">Explore your subject, one chapter at a time. Learn from sourced explanations—and help make them clearer for the next student.</p>
               <div className="home-hero-actions">
-                <a className="button-primary" href="#library">Explore the library <ArrowRight size={16} absoluteStrokeWidth aria-hidden="true" /></a>
+                <a className="button-primary" href="#library">Find your subject <ArrowRight size={16} absoluteStrokeWidth aria-hidden="true" /></a>
+                <a className="home-about-link" href="#how-it-works">How it works</a>
               </div>
+              <p className="home-reading-note">Read without an account. Sign in when you want to contribute.</p>
             </div>
-            {featuredLesson && (
-              <Link className="featured-lesson" to="/lessons/$slug" params={{ slug: featuredLesson.slug }}>
-                <span className="featured-lesson-label">Start with a lesson</span>
-                <h2>{featuredLesson.title}</h2>
-                <p>{featuredLesson.summary}</p>
-                <span className="featured-lesson-footer">
-                  <span>{featuredLesson.subject} <span aria-hidden="true">·</span> {featuredLesson.readMinutes} min read</span>
-                  <span className="featured-lesson-action">Read lesson <ArrowRight size={15} absoluteStrokeWidth aria-hidden="true" /></span>
-                </span>
-              </Link>
-            )}
+            {subjects.length > 0 && <aside className="home-course-preview" aria-label="Available subjects">
+              <div className="home-preview-heading"><span>On the bookshelf</span><span>{subjects.length} subjects</span></div>
+              {subjects.slice(0, 3).map((subject, index) => {
+                const count = lessons.filter((lesson) => lesson.subject === subject).length
+                return <Link key={subject} to="/lessons/$slug" params={{ slug: subject.toLowerCase().replace(/[^a-z0-9]+/g, '-') }} className="home-preview-course">
+                  <span className="home-course-number">{String(index + 1).padStart(2, '0')}</span>
+                  <span><strong>{subject}</strong><small>{count} {count === 1 ? 'chapter' : 'chapters'}</small></span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              })}
+              <a className="home-preview-all" href="#library">View the library <ArrowRight size={14} aria-hidden="true" /></a>
+            </aside>}
           </div>
         </section>
 
         <section id="library" className="site-frame home-library" aria-labelledby="library-title" tabIndex={-1}>
           <div className="home-library-heading">
-            <div><p className="home-kicker">Find your next idea</p><h2 id="library-title">Browse lessons</h2></div>
+            <div><p className="home-kicker">The library</p><h2 id="library-title">What are you studying?</h2></div>
             <label className="library-search">
               <Search size={17} aria-hidden="true" />
-              <input ref={searchInput} type="search" aria-label="Search lessons" placeholder="Search lessons" value={search} onChange={(event) => updateLibrarySearch({ ...librarySearch, q: event.target.value || undefined })} />
+              <input ref={searchInput} type="search" aria-label="Search subjects and chapters" placeholder="Search subjects or chapters" value={search} onChange={(event) => updateLibrarySearch({ ...librarySearch, q: event.target.value || undefined })} />
             </label>
           </div>
 
@@ -93,17 +96,17 @@ function Home() {
               <button key={subject} type="button" aria-pressed={activeSubject === subject} onClick={() => updateLibrarySearch({ ...librarySearch, subject })}>{subject}</button>
             ))}
           </div>
-          <p className="library-results" role="status">{visibleLessons.length} {visibleLessons.length === 1 ? 'lesson' : 'lessons'}</p>
+          <p className="library-results" role="status">{visibleSubjects.length} {visibleSubjects.length === 1 ? 'subject' : 'subjects'} · {visibleLessons.length} {visibleLessons.length === 1 ? 'chapter' : 'chapters'}{query ? ' matching your search' : ' to explore'}</p>
 
           <ul className="lesson-index">
-            {Array.from(new Set(visibleLessons.map((lesson) => lesson.subject))).map((subject) => {
-              const subjectLessons = visibleLessons.filter((lesson) => lesson.subject === subject)
+            {visibleSubjects.map((subject) => {
+              const subjectLessons = lessons.filter((lesson) => lesson.subject === subject)
               return <SubjectRow key={subject} subject={subject} lessons={subjectLessons} />
             })}
           </ul>
           {visibleLessons.length === 0 && (
             <div className="library-no-results">
-              <p>No lessons match your filters.</p>
+              <p>No subjects or chapters match your search.</p>
               <button type="button" className="button-secondary" onClick={() => {
                 updateLibrarySearch({ subject: undefined, q: undefined })
                 searchInput.current?.focus()
@@ -152,6 +155,13 @@ const subjectIcons = new Map<string, typeof BookOpen>([
   ['Advanced Microprocessor', Cpu],
 ])
 
+const subjectDescriptions: Record<string, string> = {
+  'Advanced Microprocessor': 'From processor architecture and assembly to memory, interrupts, and peripheral interfaces.',
+  'Web systems': 'Understand how browsers, servers, and caches work together to deliver the web.',
+  Databases: 'Explore how data is stored, indexed, and retrieved—and the trade-offs behind each choice.',
+  'Distributed systems': 'Make sense of replicas, consistency, and coordination across machines.',
+}
+
 function SubjectRow({ subject, lessons }: { subject: string; lessons: Lesson[] }) {
   const SubjectIcon = subjectIcons.get(subject) ?? BookOpen
   const lessonCount = lessons.length
@@ -162,7 +172,7 @@ function SubjectRow({ subject, lessons }: { subject: string; lessons: Lesson[] }
         <span className="lesson-index-subject"><SubjectIcon size={15} absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />{subject}</span>
         <div className="lesson-index-title">
           <h3>{subject}</h3>
-          <p>{lessons[0]?.summary}</p>
+          <p>{subjectDescriptions[subject] ?? `Explore the core ideas in ${subject.toLowerCase()}, with sources and examples along the way.`}</p>
         </div>
         <div className="lesson-index-footer">
           <span className="lesson-index-meta"><BookOpen size={14} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" /> {lessonCount} {lessonCount === 1 ? 'chapter' : 'chapters'} · {estimatedMinutes} min</span>
