@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Link, useLocation } from '@tanstack/react-router'
+import { useLocation } from '@tanstack/react-router'
 import { Sidebar } from './components/navigation/sidebar'
 import { FloatingControls } from './components/navigation/topbar'
 import { MobileNav } from './components/navigation/mobile-nav'
@@ -47,17 +47,7 @@ function WorkspaceLayout({ subjectSlug, children }: { subjectSlug: string; child
   return (
     <div className="workspace" data-focus={zenMode || undefined}>
       <a className="ws-skip" href="#workspace-main">Skip to content</a>
-      {!zenMode && (
-        <header className="ws-topbar">
-          <div className="ws-topbar-start">
-            <Link to="/" className="ws-brand" aria-label="Commonroom home">
-              <span className="ws-brand-mark" aria-hidden="true">c.</span>
-              <span>commonroom</span>
-            </Link>
-          </div>
-          <FloatingControls onOpenCommand={() => setOverlay('search')} onToggleMobileMenu={() => setOverlay('curriculum')} />
-        </header>
-      )}
+      {!zenMode && <FloatingControls onOpenCommand={() => setOverlay('search')} onToggleMobileMenu={() => setOverlay('curriculum')} />}
       <div className="ws-layout" data-collapsed={collapsed || undefined}>
         {!zenMode && <aside className="ws-rail" aria-label="Workspace sidebar"><Sidebar collapsed={collapsed} onToggleCollapse={() => setCollapsed((value) => !value)} /></aside>}
         <main id="workspace-main" className="ws-main" tabIndex={-1}>

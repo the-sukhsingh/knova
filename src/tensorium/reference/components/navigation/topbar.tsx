@@ -21,7 +21,7 @@ export function FloatingControls({ onOpenCommand, onToggleMobileMenu }: Floating
   const { preferences } = useWorkspacePreferences()
 
   return (
-    <div className="ws-top-actions" role="toolbar" aria-label="Workspace controls">
+    <div className="ws-top-actions ws-floating-actions" role="toolbar" aria-label="Workspace controls">
         <button
           type="button"
           className="ws-mobile-trigger ws-icon-button"

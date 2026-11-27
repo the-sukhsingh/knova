@@ -23,7 +23,7 @@
   --ws-cover: #dce8d4;
   --ws-cover-ink: #314d34;
   --ws-cover-rule: #7d9b79;
-  --ws-toolbar-height: 56px;
+  --ws-toolbar-height: 0px;
   --ws-rail-width: 268px;
   --ws-radius: 12px;
   --ws-control-radius: 7px;
@@ -940,4 +940,25 @@ ol.ws-doc-list { list-style: decimal; }
   .ws-main { padding-block: 28px 40px; }
   .ws-topbar { min-height: 54px; padding-inline: 14px; }
   .ws-topbar .ws-top-actions { min-height: 54px; }
+}
+
+.ws-floating-actions {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 30;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid var(--ws-rule);
+  border-radius: 12px;
+  background: var(--ws-surface);
+  color: var(--ws-subtle);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+}
+.workspace:not([data-focus="true"]) .ws-main { padding-top: 80px; }
+.workspace :where([id]) { scroll-margin-top: 80px; }
+@media (pointer: coarse) {
+  .ws-floating-actions > button,
+  .ws-floating-actions > a { min-width: 40px; min-height: 40px; }
 }
