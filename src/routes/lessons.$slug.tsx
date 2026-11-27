@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpenCheck, Check, ChevronRight, CircleHelp, Clock3, PencilLine, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
 import { MobileNav } from '#/components/mobile-nav'
-import { getPublishedLesson } from '#/lib/learning.data.functions'
+import { getPublishedLesson, getPublishedLessons } from '#/lib/learning.data.functions'
 import { submitLessonFeedback, submitLessonProposal } from '#/lib/learning.functions'
 import { flushLearningEvents, initializeFlagsmith, trackLearningEvent } from '#/lib/flagsmith-client'
 import { createSupabaseBrowserClient } from '#/lib/supabase/client'
@@ -16,21 +16,62 @@ import { DocumentCompiler } from '../tensorium/lib/document-compiler'
 
 export const Route = createFileRoute('/lessons/$slug')({
   validateSearch: validateLibrarySearch,
-  loader: ({ params }) => getPublishedLesson({ data: params.slug }),
+  loader: async ({ params }) => {
+    const [lesson, { lessons }] = await Promise.all([
+      getPublishedLesson({ data: params.slug }),
+      getPublishedLessons(),
+    ])
+    const subject = lessons.find((item) => item.subject.toLowerCase().replace(/[^a-z0-9]+/g, '-') === params.slug)?.subject
+    return { lesson, subject, lessons: subject ? lessons.filter((item) => item.subject === subject) : [] }
+  },
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `${loaderData.title} | Commonroom` : 'Lesson unavailable | Commonroom' }],
+    meta: [{ title: loaderData?.lesson ? `${loaderData.lesson.title} | Commonroom` : loaderData?.subject ? `${loaderData.subject} | Commonroom` : 'Lesson unavailable | Commonroom' }],
     links: [{ rel: 'stylesheet', href: workspaceCss }],
   }),
   component: LessonPage,
 })
 
 function LessonPage() {
-  const lesson = Route.useLoaderData()
+  const { lesson, subject, lessons } = Route.useLoaderData()
   const librarySearch = Route.useSearch()
+  if (!lesson && subject) return <SubjectOverview subject={subject} chapters={lessons} />
   if (!lesson) {
     return <main className="site-frame"><div className="lesson-not-found"><CircleHelp size={30} /><h1>This lesson is unavailable</h1><Link to="/" search={librarySearch} hash="library"><ArrowLeft size={15} /> Back to the library</Link></div></main>
   }
   return <LessonReader key={lesson.slug} lesson={lesson} />
+}
+
+function SubjectOverview({ subject, chapters }: { subject: string; chapters: Lesson[] }) {
+  const sectionCount = chapters.reduce((total, chapter) => total + chapter.sections.filter((section) => section.kind === 'heading').length, 0)
+  const readingMinutes = chapters.reduce((total, chapter) => total + chapter.readMinutes, 0)
+  return (
+    <main className="site-frame subject-page lesson-design">
+      <header className="topbar commonroom-header">
+        <Link to="/" hash="library" className="brand" aria-label="Commonroom home"><span className="brand-mark"><BookOpenCheck size={17} /></span><span>commonroom</span></Link>
+        <nav className="main-nav" aria-label="Main navigation"><Link to="/" hash="library" className="nav-active">Library</Link><Link to="/review">Editor desk</Link><Link to="/profile">Profile</Link></nav>
+        <div className="top-actions"><MobileNav /><GoogleSignInButton /></div>
+      </header>
+      <div className="subject-workspace">
+        <aside className="subject-explorer" aria-label="Subject explorer">
+          <Link className="explorer-back" to="/" hash="library"><ArrowLeft size={15} /> All subjects</Link>
+          <p className="explorer-label">SUBJECT</p><h2>{subject}</h2>
+          <nav aria-label="Chapters in this subject">{chapters.map((chapter, index) => <a key={chapter.slug} href={`#chapter-${chapter.slug}`}><span>{String(index + 1).padStart(2, '0')}</span>{chapter.title}</a>)}</nav>
+        </aside>
+        <div className="subject-content">
+          <div className="subject-breadcrumb"><Link to="/" hash="library">Library</Link><ChevronRight size={14} /><span>{subject}</span></div>
+          <p className="subject-kicker">SUBJECT GUIDE</p><h1>{subject}</h1>
+          <p className="subject-description">Explore the chapters, review the key ideas, and follow the sources behind each lesson.</p>
+          <div className="subject-summary"><span>{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</span><span>{sectionCount} sections</span><span>{readingMinutes} min total</span></div>
+          <section className="chapter-list" aria-label={`${subject} chapters`}>
+            {chapters.map((chapter, index) => {
+              const sections = chapter.sections.filter((section): section is Extract<typeof section, { kind: 'heading' }> => section.kind === 'heading')
+              return <article className="chapter-card" id={`chapter-${chapter.slug}`} key={chapter.slug}><div className="chapter-number">{String(index + 1).padStart(2, '0')}</div><div className="chapter-card-body"><p className="chapter-meta">CHAPTER {index + 1} <span>·</span> {chapter.readMinutes} MIN</p><h2>{chapter.title}</h2><p className="chapter-summary">{chapter.summary}</p>{sections.length > 0 && <div className="chapter-sections"><span>In this chapter</span><ul>{sections.map((section, sectionIndex) => <li key={sectionIndex}>{section.text}</li>)}</ul></div>}<Link className="chapter-open" to="/lessons/$slug" params={{ slug: chapter.slug }}>Open chapter <ArrowRight size={16} /></Link></div></article>
+            })}
+          </section>
+        </div>
+      </div>
+    </main>
+  )
 }
 
 function LessonReader({ lesson }: { lesson: Lesson }) {

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, Clock3, Cpu, Database, GitPullRequest, Globe, MessageSquare, Network, Search } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, Cpu, Database, GitPullRequest, Globe, MessageSquare, Network, Search } from 'lucide-react'
 import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
 import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
@@ -96,7 +96,10 @@ function Home() {
           <p className="library-results" role="status">{visibleLessons.length} {visibleLessons.length === 1 ? 'lesson' : 'lessons'}</p>
 
           <ul className="lesson-index">
-            {visibleLessons.map((lesson) => <LessonRow key={lesson.slug} lesson={lesson} search={librarySearch} />)}
+            {Array.from(new Set(visibleLessons.map((lesson) => lesson.subject))).map((subject) => {
+              const subjectLessons = visibleLessons.filter((lesson) => lesson.subject === subject)
+              return <SubjectRow key={subject} subject={subject} lessons={subjectLessons} />
+            })}
           </ul>
           {visibleLessons.length === 0 && (
             <div className="library-no-results">
@@ -149,19 +152,20 @@ const subjectIcons = new Map<string, typeof BookOpen>([
   ['Advanced Microprocessor', Cpu],
 ])
 
-function LessonRow({ lesson, search }: { lesson: Lesson; search: LibrarySearch }) {
-  const SubjectIcon = subjectIcons.get(lesson.subject) ?? BookOpen
-
+function SubjectRow({ subject, lessons }: { subject: string; lessons: Lesson[] }) {
+  const SubjectIcon = subjectIcons.get(subject) ?? BookOpen
+  const lessonCount = lessons.length
+  const estimatedMinutes = lessons.reduce((total, lesson) => total + lesson.readMinutes, 0)
   return (
     <li>
-      <Link to="/lessons/$slug" params={{ slug: lesson.slug }} search={search} className="lesson-index-link">
-        <span className="lesson-index-subject"><SubjectIcon size={15} absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />{lesson.subject}</span>
+      <Link to="/lessons/$slug" params={{ slug: subject.toLowerCase().replace(/[^a-z0-9]+/g, '-') }} className="lesson-index-link subject-index-link">
+        <span className="lesson-index-subject"><SubjectIcon size={15} absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />{subject}</span>
         <div className="lesson-index-title">
-          <h3>{lesson.title}</h3>
-          <p>{lesson.summary}</p>
+          <h3>{subject}</h3>
+          <p>{lessons[0]?.summary}</p>
         </div>
         <div className="lesson-index-footer">
-          <span className="lesson-index-meta"><Clock3 size={14} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" /> {lesson.readMinutes} min · {lesson.level}</span>
+          <span className="lesson-index-meta"><BookOpen size={14} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" /> {lessonCount} {lessonCount === 1 ? 'chapter' : 'chapters'} · {estimatedMinutes} min</span>
           <span className="lesson-index-arrow" aria-hidden="true"><ArrowUpRight size={16} absoluteStrokeWidth /></span>
         </div>
       </Link>
