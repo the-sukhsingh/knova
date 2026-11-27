@@ -15,7 +15,8 @@ import { ALL_UP_CHAPTERS } from '../tensorium/lib/content-service'
 import { DocumentCompiler } from '../tensorium/lib/document-compiler'
 import { AnchoredSuggestions } from '../components/anchored-suggestions'
 import { ReferenceWorkspace } from '../tensorium/reference/workspace'
-import { getSubjectBySlug } from '../tensorium/reference/data/mock'
+import { getSubjectBySlug, getAllChaptersFlattened } from '../tensorium/reference/data/mock'
+import { useProgress } from '../tensorium/reference/lib/progress'
 
 export const Route = createFileRoute('/lessons/$slug')({
   validateSearch: validateLibrarySearch,
@@ -51,6 +52,13 @@ function LessonPage() {
 }
 
 function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?: boolean }) {
+  const { isChapterCompleted, markChapterCompleted, markChapterIncomplete } = useProgress()
+  const courseChapters = getAllChaptersFlattened().filter(({ subject }) => subject.title === lesson.subject)
+  const chapterIndex = courseChapters.findIndex(({ chapter }) => chapter.slug === lesson.slug)
+  const chapterId = courseChapters[chapterIndex]?.chapter.id ?? lesson.slug
+  const nextChapter = chapterIndex >= 0 ? courseChapters[chapterIndex + 1]?.chapter : undefined
+  const completed = isChapterCompleted(chapterId)
+  const subjectSlug = lesson.subject.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   const librarySearch = Route.useSearch()
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null)
   const [feedbackMessage, setFeedbackMessage] = useState('')
@@ -197,12 +205,19 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
         </aside>}
       </div>
 
-      <nav className="lesson-continue" aria-label="Continue learning">
-        <Link to="/" search={librarySearch} hash="library" className="button-secondary"><ArrowLeft size={16} aria-hidden="true" /> Back to your results</Link>
-        <Link to="/" search={{ subject: lesson.subject, q: undefined }} hash="library" className="button-primary">More in {lesson.subject} <ArrowRight size={16} aria-hidden="true" /></Link>
+      <section className="chapter-finish" aria-label="Reading progress">
+        <div className="chapter-finish-copy">
+          <strong role="status">{completed ? 'Chapter read' : 'Finished this chapter?'}</strong>
+          <span>{completed ? 'Your reading progress is saved on this device.' : 'Mark it as read to keep track of your progress.'}</span>
+        </div>
+        <button className="chapter-done" type="button" aria-pressed={completed} onClick={() => completed ? markChapterIncomplete(chapterId) : markChapterCompleted(chapterId)}>
+          <BookOpenCheck size={16} aria-hidden="true" />{completed ? 'Read · Undo' : 'Mark as read'}
+        </button>
+      </section>
+      <nav className="chapter-pagination" aria-label="Continue learning">
+        <Link to="/lessons/$slug" params={{ slug: subjectSlug }}><ArrowLeft size={14} aria-hidden="true" /> Course overview</Link>
+        {nextChapter ? <Link className="chapter-next" to="/lessons/$slug" params={{ slug: nextChapter.slug }}><span><small>Next chapter</small><strong>{nextChapter.title}</strong></span><ArrowRight size={16} aria-hidden="true" /></Link> : <span className="chapter-end">You’ve reached the end of this course.</span>}
       </nav>
-
-      <footer className="footer"><Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={17} /></span><span>commonroom<span className="brand-period">.</span></span></Link><span>Made for curious minds, together.</span><Link to="/" search={librarySearch} hash="library" className="back-library"><ArrowLeft size={14} aria-hidden="true" /> Back to the library</Link></footer>
     </div>
   )
 }

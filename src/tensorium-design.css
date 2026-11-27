@@ -340,6 +340,48 @@
 
 .lesson-design .lesson-jumps a { padding-block: 12px; color: var(--ld-accent); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 
+/* Quiet chapter ending: sources, feedback, completion and the next step. */
+.workspace .lesson-design .sources-panel {
+  margin-top: 40px; padding: 24px 0; border: 0; border-top: 1px solid var(--ld-rule);
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+.workspace .lesson-design .sources-panel > h2 {
+  margin: 0 0 12px; font: 600 13px/1.5 var(--ld-font-sans); letter-spacing: 0;
+}
+.workspace .lesson-design .source-link { padding: 10px 0; border: 0; text-decoration: none; }
+.workspace .lesson-design .source-link small { text-transform: none; font-size: 11px; letter-spacing: 0; }
+.workspace .lesson-design .source-link strong { color: var(--ld-ink); font-size: 13px; font-weight: 500; }
+.workspace .lesson-design .reader-feedback {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px;
+  margin: 0; padding: 18px 0; border: 0; border-top: 1px solid var(--ld-rule);
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+.workspace .lesson-design .reader-feedback h2 { margin: 0; font: 500 13px/1.5 var(--ld-font-sans); }
+.workspace .lesson-design .reader-feedback .feedback-actions { display: flex; gap: 6px; margin: 0; }
+.workspace .lesson-design .reader-feedback .feedback-choice { min-height: 32px; padding: 5px 10px; border-radius: 6px; white-space: nowrap; font-size: 12px; }
+.workspace .lesson-design .reader-feedback-status:empty { display: none; }
+.workspace .lesson-design .reader-feedback-status { flex-basis: 100%; margin: 0; font-size: 12px; }
+.workspace .lesson-design .reader-layout { margin-bottom: 0; }
+.chapter-finish { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 16px; padding: 24px 0; border-block: 1px solid var(--ld-rule); }
+.chapter-finish-copy { display: grid; gap: 4px; }
+.chapter-finish-copy strong { color: var(--ld-ink); font-size: 15px; font-weight: 600; }
+.chapter-finish-copy span { color: var(--ld-muted); font-size: 12px; }
+.chapter-done { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 14px; border: 1px solid var(--ld-action); border-radius: 6px; background: var(--ld-action); color: var(--ld-action-ink); font: 500 13px var(--ld-font-sans); }
+.chapter-done[aria-pressed="true"] { background: var(--ld-active); border-color: var(--ld-rule); color: var(--ld-accent); }
+.chapter-pagination { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 24px 0 40px; }
+.chapter-pagination > a { display: flex; align-items: center; gap: 10px; color: var(--ld-muted); text-decoration: none; font-size: 12px; }
+.chapter-pagination > a:hover { color: var(--ld-ink); }
+.chapter-pagination .chapter-next { max-width: 60%; color: var(--ld-ink); }
+.chapter-next span { display: grid; gap: 4px; }
+.chapter-next small { color: var(--ld-muted); font-size: 11px; }
+.chapter-next strong { font-size: 13px; font-weight: 500; }
+.chapter-end { color: var(--ld-muted); font-size: 12px; }
+.chapter-read-check { display: inline-grid; place-items: center; width: 14px; flex-shrink: 0; color: var(--ws-ok); font-size: 12px; }
+@media (max-width: 620px) {
+  .chapter-pagination { align-items: flex-start; flex-direction: column; gap: 20px; }
+  .chapter-pagination .chapter-next { max-width: 100%; }
+}
+
 /* Sources panel: calm surface, hairline rule, nested radius. */
 .lesson-design .sources-panel {
   margin-top: 44px;

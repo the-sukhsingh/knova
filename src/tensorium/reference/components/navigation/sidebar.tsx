@@ -139,6 +139,7 @@ interface SectionChapterTreeProps {
  * The trunk line below the active chapter remains neutral gray.
  */
 function SectionChapterTree({ section, currentChapterId, subjectId, onNavigate }: SectionChapterTreeProps) {
+  const { isChapterCompleted } = useProgress()
   const shouldReduceMotion = useReducedMotion()
   const containerRef = React.useRef<HTMLDivElement>(null)
 
@@ -257,7 +258,7 @@ function SectionChapterTree({ section, currentChapterId, subjectId, onNavigate }
 
               <div className="flex items-center gap-2 min-w-0 relative z-10">
                 {/* Outline Icon */}
-                <ChapterTreeIcon id={chapter.id} active={isActive} />
+                {isChapterCompleted(chapter.id) ? <span className="chapter-read-check" aria-label="Read">✓</span> : <ChapterTreeIcon id={chapter.id} active={isActive} />}
 
                 {/* Chapter Title */}
                 <span
