@@ -147,9 +147,9 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
 
   return (
     <main className="site-frame lesson-page lesson-design">
-      <header className="topbar">
-        <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>commonroom<span className="brand-period">.</span></span></Link>
-        <nav className="main-nav" aria-label="Main navigation"><Link to="/" search={librarySearch} hash="library" className="nav-active">Library</Link><a href="/#how-it-works">How it works</a><a href="/#contributors">Contributors</a><Link to="/review">Editor desk</Link><Link to="/profile">Profile</Link></nav>
+      <header className="topbar commonroom-header">
+        <Link to="/" search={librarySearch} hash="library" className="brand" aria-label="Commonroom home"><span className="brand-mark"><BookOpenCheck size={17} strokeWidth={1.8} /></span><span>commonroom</span></Link>
+        <nav className="main-nav" aria-label="Main navigation"><Link to="/" search={librarySearch} hash="library" className="nav-active">Library</Link><Link to="/review">Editor desk</Link><Link to="/profile">Profile</Link></nav>
         <div className="top-actions"><MobileNav librarySearch={librarySearch} /><GoogleSignInButton /></div>
       </header>
 

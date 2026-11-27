@@ -35,15 +35,15 @@ function Home() {
 
   return (
     <div id="top">
-      <header className="topbar site-frame">
+      <header className="topbar site-frame commonroom-header">
         <Link to="/" className="brand" aria-label="Commonroom home">
-          <span className="brand-mark"><BookOpenCheck size={18} /></span>
+          <span className="brand-mark"><BookOpenCheck size={17} strokeWidth={1.8} /></span>
           <span>commonroom</span>
         </Link>
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#library">Library</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#contributors">Contributors</a>
+          <a href="#how-it-works">About</a>
+          <a href="#contributors">People</a>
           <Link to="/review">Editor desk</Link>
           <Link to="/profile">Profile</Link>
         </nav>

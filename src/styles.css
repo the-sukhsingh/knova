@@ -56,12 +56,13 @@ a { color: inherit; text-decoration: none; }
   background: rgb(255 255 255 / 94%);
   backdrop-filter: blur(12px);
 }
+.commonroom-header { min-height: 72px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 600; letter-spacing: -.65px; }
-.brand-mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: var(--radius-control); background: var(--accent-surface); color: var(--accent-strong); }
+.brand-mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: var(--ink); color: white; }
 .brand-period { display: none; }
-.main-nav, .top-actions { display: flex; align-items: center; gap: 20px; }
-.main-nav a { padding-block: 10px; color: var(--body-ink); font-size: 14px; font-weight: 500; }
-.main-nav .nav-active { color: var(--accent-strong); }
+.main-nav, .top-actions { display: flex; align-items: center; gap: 6px; }
+.main-nav a { min-height: 40px; display: inline-flex; align-items: center; padding-inline: 13px; border-radius: var(--radius-pill); color: var(--ink-soft); font-size: 14px; font-weight: 500; text-decoration: none; }
+.main-nav .nav-active { background: var(--paper-deep); color: var(--ink); }
 .top-actions { position: relative; gap: 8px; }
 
 .signin-button, .button-primary, .button-secondary {
@@ -87,16 +88,19 @@ a { color: inherit; text-decoration: none; }
 .auth-control { position: relative; }
 .mobile-navigation { display: none; }
 .auth-message, .mobile-navigation nav { position: absolute; z-index: 30; inset-inline-end: 0; inset-block-start: calc(100% + 8px); width: min(280px, 80vw); padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); font-size: 14px; }
-.mobile-navigation summary { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-control); border-radius: var(--radius-pill); list-style: none; cursor: pointer; }
+.mobile-navigation summary { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--paper); color: var(--ink); list-style: none; cursor: pointer; }
 .mobile-navigation summary::-webkit-details-marker { display: none; }
+.mobile-menu-close { display: none; }
+.mobile-navigation[open] .mobile-menu-open { display: none; }
+.mobile-navigation[open] .mobile-menu-close { display: block; }
 .mobile-navigation nav {
   display: grid;
   max-block-size: calc(100dvh - var(--nav-height) - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: calc(var(--radius-control) + 12px + 1px);
+  border-radius: var(--radius-card);
 }
-.mobile-navigation nav a { padding: 10px 12px; border-radius: var(--radius-control); }
+.mobile-navigation nav a { min-height: 44px; display: flex; align-items: center; padding: 10px 12px; border-radius: var(--radius-control); color: var(--body-ink); text-decoration: none; }
 .mobile-navigation[open] summary { background: var(--accent-surface); border-color: var(--accent-strong); color: var(--accent-strong); }
 .eyebrow, .mini-label { color: var(--ink-soft); font: 500 12px/1.5 var(--font-mono); letter-spacing: .05em; }
 .eyebrow { display: flex; align-items: center; gap: 8px; }
@@ -202,7 +206,7 @@ img.contributor-avatar { outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: 
 @media (hover: hover) {
   .featured-lesson:hover { border-color: var(--accent); }
   .featured-lesson:hover .featured-lesson-footer svg { color: var(--accent); }
-  .main-nav a:hover { color: var(--accent-strong); }
+  .main-nav a:hover { background: var(--paper-deep); color: var(--ink); }
   .button-primary:not(:disabled):hover { background: var(--body-ink); }
   .signin-button:not(:disabled):hover, .button-secondary:hover { border-color: var(--accent-strong); }
   .mobile-navigation nav a:hover, .subject-filters button[aria-pressed='false']:hover { background: var(--paper-deep); }
@@ -221,6 +225,8 @@ img.contributor-avatar { outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: 
   .mobile-navigation { display: block; }
   .brand { font-size: 17px; }
   .brand-mark { width: 27px; height: 27px; }
+  .commonroom-header { gap: 8px; }
+  .commonroom-header .top-actions { gap: 6px; }
   .signin-button { padding-inline: 12px; }
   .home-hero h1 { font-size: clamp(28px, 8.5vw, 40px); }
   .home-community { grid-template-columns: 1fr; }

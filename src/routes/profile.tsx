@@ -40,8 +40,8 @@ function ProfilePage() {
 
   return (
     <main className="site-frame profile-page">
-      <header className="topbar">
-        <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>commonroom<span className="brand-period">.</span></span></Link>
+      <header className="topbar commonroom-header">
+        <Link to="/" className="brand" aria-label="Commonroom home"><span className="brand-mark"><BookOpenCheck size={17} strokeWidth={1.8} /></span><span>commonroom</span></Link>
         <nav className="main-nav" aria-label="Main navigation"><Link to="/">Library</Link><Link to="/review">Editor desk</Link><Link to="/profile" className="nav-active">Profile</Link></nav>
         <div className="top-actions"><MobileNav /><GoogleSignInButton /></div>
       </header>

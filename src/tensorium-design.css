@@ -98,11 +98,22 @@
   font: 600 14px var(--ld-font-mono);
 }
 
-.lesson-design .topbar .main-nav { display: flex; align-items: center; gap: 20px; }
-.lesson-design .topbar .main-nav a { padding-block: 10px; color: var(--ld-subtle); font-size: 14px; font-weight: 500; }
+.lesson-design .topbar .main-nav { display: flex; align-items: center; gap: 6px; }
+.lesson-design .topbar .main-nav a { min-height: 40px; display: inline-flex; align-items: center; padding-inline: 13px; border-radius: 9999px; color: var(--ld-muted); font-size: 14px; font-weight: 500; text-decoration: none; }
 .lesson-design .topbar .main-nav a:hover { color: var(--ld-ink); }
-.lesson-design .topbar .main-nav .nav-active { color: var(--ld-accent); }
+.lesson-design .topbar .main-nav .nav-active { background: var(--ld-inset); color: var(--ld-ink); }
 .lesson-design .topbar .top-actions { position: relative; display: flex; align-items: center; gap: 8px; }
+.lesson-design .topbar .mobile-navigation { display: none; }
+
+@media (hover: hover) {
+  .main-nav a:hover { background: var(--ld-inset); }
+}
+
+@media (max-width: 767px) {
+  .lesson-design .topbar .main-nav { display: none; }
+  .lesson-design .topbar .mobile-navigation { display: block; }
+  .lesson-design .topbar { padding-inline: 24px; }
+}
 
 /* Buttons: nested radii (controls 7px) instead of pills; primary is the quiet action green. */
 .lesson-design .topbar .signin-button,
