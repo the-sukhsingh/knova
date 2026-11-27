@@ -94,6 +94,7 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
   }, [])
 
   const firstQuizIndex = lesson.sections.findIndex((section) => section.kind === 'quiz')
+  const readingMinutes = Math.max(1, Math.round(lesson.readMinutes))
   const fullChapter = ALL_UP_CHAPTERS.find((chapter) => chapter.slug === lesson.slug)
 
   async function sendFeedback(value: 'up' | 'down') {
@@ -158,7 +159,7 @@ function LessonReader({ lesson }: { lesson: Lesson }) {
         <article className="reader-article">
           <h1 className="reader-title">{lesson.title}</h1>
           <p className="reader-deck">{lesson.summary}</p>
-          <div className="reader-byline"><span className="contributor-avatar avatar-blue">{lesson.contributor.split(' ').map((name) => name[0]).join('')}</span><span>Started by <strong>{lesson.contributor}</strong><small>Reviewed by the Commonroom editors</small></span><span className="reader-time"><Clock3 size={14} /> {lesson.readMinutes} MIN READ</span></div>
+          <div className="reader-byline"><span className="contributor-avatar avatar-blue" aria-hidden="true">{lesson.contributor.split(' ').map((name) => name[0]).join('')}</span><span className="reader-author">By <strong>{lesson.contributor}</strong><small>Reviewed by Commonroom editors</small></span><span className="reader-time"><Clock3 size={15} aria-hidden="true" /> {readingMinutes} min read</span></div>
 
           <nav className="lesson-jumps" aria-label="Lesson shortcuts">
             {lesson.sections.some((section) => section.kind === 'quiz') && <a href="#quick-check">Quick check</a>}
