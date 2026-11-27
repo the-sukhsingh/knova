@@ -53,7 +53,7 @@ function mapMicroprocessorChapter(doc: (typeof ALL_UP_CHAPTERS)[number], order: 
   }
 }
 
-export const mockSubjects: Subject[] = Array.from(new Set(lessons.map((lesson) => lesson.subject))).map((title) => {
+const lessonSubjects: Subject[] = Array.from(new Set(lessons.map((lesson) => lesson.subject))).map((title) => {
   const id = slugify(title)
   const subjectLessons = lessons.filter((lesson) => lesson.subject === title)
   const isMicroprocessor = title === 'Advanced Microprocessor'
@@ -90,6 +90,33 @@ export const mockSubjects: Subject[] = Array.from(new Set(lessons.map((lesson) =
     sections,
   }
 })
+
+const microprocessorSections: Section[] = MICROPROCESSOR_MODULES.map((module, index) => ({
+  id: module.id,
+  slug: module.id,
+  title: module.title,
+  description: module.description,
+  order: index + 1,
+  chapters: ALL_UP_CHAPTERS.filter((chapter) => chapter.sectionId === module.id)
+    .map((chapter, chapterIndex) => mapMicroprocessorChapter(chapter, chapterIndex + 1)),
+}))
+
+const microprocessorSubject: Subject = {
+  id: 'advanced-microprocessor',
+  slug: 'advanced-microprocessor',
+  title: 'Advanced Microprocessor',
+  shortTitle: 'µP',
+  tagline: 'A shared course in microprocessor systems',
+  description: 'Master processor architecture, pin functions, memory segmentation, instruction sets, bus timing, interrupts, peripheral interfacing, and microcontroller systems.',
+  icon: 'BookOpen',
+  totalChapters: microprocessorSections.reduce((count, section) => count + section.chapters.length, 0),
+  sections: microprocessorSections,
+}
+
+export const mockSubjects: Subject[] = [
+  microprocessorSubject,
+  ...lessonSubjects.filter((subject) => subject.id !== microprocessorSubject.id),
+]
 
 export const mockUser: UserProfile = {
   name: 'Commonroom learner',

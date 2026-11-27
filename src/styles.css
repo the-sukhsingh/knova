@@ -3,6 +3,8 @@
 @import 'tw-animate-css';
 @plugin '@tailwindcss/typography';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --paper: #fff;
   --paper-deep: #fafafa;

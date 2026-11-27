@@ -14,6 +14,7 @@ import workspaceCss from '../tensorium/workspace.css?url'
 import { ALL_UP_CHAPTERS } from '../tensorium/lib/content-service'
 import { DocumentCompiler } from '../tensorium/lib/document-compiler'
 import { ReferenceWorkspace } from '../tensorium/reference/workspace'
+import { getSubjectBySlug } from '../tensorium/reference/data/mock'
 
 export const Route = createFileRoute('/lessons/$slug')({
   validateSearch: validateLibrarySearch,
@@ -23,6 +24,7 @@ export const Route = createFileRoute('/lessons/$slug')({
       getPublishedLessons(),
     ])
     const subject = lessons.find((item) => item.subject.toLowerCase().replace(/[^a-z0-9]+/g, '-') === params.slug)?.subject
+      ?? getSubjectBySlug(params.slug)?.title
     return { lesson, subject, lessons: subject ? lessons.filter((item) => item.subject === subject) : [] }
   },
   head: ({ loaderData }) => ({
