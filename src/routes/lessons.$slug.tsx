@@ -17,6 +17,7 @@ import { AnchoredSuggestions } from '../components/anchored-suggestions'
 import { ReferenceWorkspace } from '../tensorium/reference/workspace'
 import { getSubjectBySlug, getAllChaptersFlattened } from '../tensorium/reference/data/mock'
 import { useProgress } from '../tensorium/reference/lib/progress'
+import { saveReadingHistory } from '../lib/reading-history'
 
 export const Route = createFileRoute('/lessons/$slug')({
   validateSearch: validateLibrarySearch,
@@ -59,6 +60,10 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
   const nextChapter = chapterIndex >= 0 ? courseChapters[chapterIndex + 1]?.chapter : undefined
   const completed = isChapterCompleted(chapterId)
   const subjectSlug = lesson.subject.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  const courseIds = courseChapters.map(({ chapter }) => chapter.id).join(',') || chapterId
+  useEffect(() => {
+    saveReadingHistory({ slug: lesson.slug, chapterId, courseIds: courseIds.split(',') })
+  }, [lesson.slug, chapterId, courseIds])
   const librarySearch = Route.useSearch()
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null)
   const [feedbackMessage, setFeedbackMessage] = useState('')
