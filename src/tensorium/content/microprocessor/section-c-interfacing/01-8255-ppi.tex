@@ -1,0 +1,85 @@
+\section{The 8255 Programmable Peripheral Interface (PPI)}
+
+The Intel 8255A is a widely used, general-purpose programmable I/O device designed to interface parallel peripheral equipment (keyboards, displays, ADC/DAC units, printers) to the microprocessor system bus without requiring external discrete logic circuits.
+
+Housed in a 40-pin Dual In-Line Package, the 8255 provides \textbf{24 programmable I/O pins} organized into three 8-bit ports.
+
+\subsection{Internal Architecture and Port Organization}
+
+The internal structure of the 8255 contains two groups of ports managed by independent control logic:
+
+\begin{itemize}
+  \item \textbf{Port A (8 Pins, $PA_7-PA_0$):} 8-bit data output latch/buffer and 8-bit data input latch.
+  \item \textbf{Port B (8 Pins, $PB_7-PB_0$):} 8-bit data input/output latch/buffer and 8-bit data input buffer.
+  \item \textbf{Port C (8 Pins, $PC_7-PC_0$):} 8-bit port divided into two 4-bit nibbles:
+  \begin{itemize}
+    \item \textbf{Port C Upper ($PC_7-PC_4$):} Controlled by Group A logic. In strobed modes, these pins serve as handshaking status/strobe lines for Port A.
+    \item \textbf{Port C Lower ($PC_3-PC_0$):} Controlled by Group B logic. In strobed modes, these pins serve as handshaking lines for Port B.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Port Addressing and Bus Interface Logic}
+
+The 8255 connects to the CPU address lines $A_1$ and $A_0$ to select internal registers, while chip select ($\overline{CS}$) enables the device:
+
+\[
+\begin{array}{|c|c|c|c|c|l|}
+\hline
+\overline{CS} & \overline{RD} & \overline{WR} & A_1 & A_0 & \textbf{Bus Operation / Selected Register} \\
+\hline
+0 & 0 & 1 & 0 & 0 & \text{Read from Port A into CPU Data Bus} \\
+0 & 0 & 1 & 0 & 1 & \text{Read from Port B into CPU Data Bus} \\
+0 & 0 & 1 & 1 & 0 & \text{Read from Port C into CPU Data Bus} \\
+0 & 1 & 0 & 0 & 0 & \text{Write from CPU Data Bus into Port A} \\
+0 & 1 & 0 & 0 & 1 & \text{Write from CPU Data Bus into Port B} \\
+0 & 1 & 0 & 1 & 0 & \text{Write from CPU Data Bus into Port C} \\
+0 & 1 & 0 & 1 & 1 & \text{Write Control Word into Control Register} \\
+0 & 0 & 1 & 1 & 1 & \text{Illegal Condition (Control register cannot be read)} \\
+1 & X & X & X & X & \text{Tri-stated / Chip Deselected} \\
+\hline
+\end{array}
+\]
+
+\sketch{/diagrams/8255-ppi-ports-architecture.svg}{Fig 8.1: Intel 8255 Programmable Peripheral Interface Internal Architecture & Ports}
+
+\subsection{Operating Modes of the 8255}
+
+The 8255 operates in two primary functional modes programmed via its Control Register:
+
+\subsubsection{1. Bit Set/Reset (BSR) Mode ($D_7 = 0$)}
+The BSR mode operates \textbf{strictly on individual bits of Port C}. It allows software to set or reset any single Port C pin without affecting the remaining seven pins:
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+0 & X & X & X & \text{Bit Select } (B_2) & \text{Bit Select } (B_1) & \text{Bit Select } (B_0) & S/\overline{R} \\
+\hline
+\end{array}
+\]
+Bits $D_3-D_1$ select the pin ($000 = PC_0, \dots, 111 = PC_7$). Bit $D_0$ determines state ($1 = \text{Set pin high}, 0 = \text{Reset pin low}$).
+
+\subsubsection{2. I/O Mode ($D_7 = 1$)}
+Configures the data direction and handshaking across the ports. I/O mode is subdivided into three operational modes:
+
+\begin{enumerate}
+  \item \textbf{Mode 0 (Basic I/O):} Simple unlatched data transfer. Outputs are latched; inputs are unlatched buffers. Ports A, B, and C can be independently configured as input or output. No interrupt or handshaking lines are used.
+  \item \textbf{Mode 1 (Strobed Handshake I/O):} Data transfer is synchronized using handshaking signals allocated from Port C pins:
+  \begin{itemize}
+    \item \textbf{Input Handshake Pins:} $\overline{STB}$ (Strobe Input from peripheral), $IBF$ (Input Buffer Full output to peripheral), and $INTR$ (Interrupt Request output to CPU).
+    \item \textbf{Output Handshake Pins:} $\overline{OBF}$ (Output Buffer Full output to peripheral), $\overline{ACK}$ (Acknowledge input from peripheral), and $INTR$ (Interrupt Request).
+  \end{itemize}
+  \item \textbf{Mode 2 (Strobed Bidirectional Bus I/O):} Port A becomes an 8-bit bidirectional data bus. Handshaking is managed by 5 dedicated lines of Port C ($PC_7-PC_3$), allowing simultaneous high-speed input and output transactions. Only Port A supports Mode 2.
+\end{enumerate}
+
+\begin{widget}{8255-control-word}
+\end{widget}
+
+\begin{check}{8255 Control Word Decoding}
+To configure Port A as an Output in Mode 0, Port B as an Input in Mode 0, and Port C (both Upper and Lower) as Outputs in Mode 0, what hexadecimal byte must be sent to the control register?
+\item $80\text{H}$
+\item $82\text{H}$ [correct]
+\item $92\text{H}$
+\item $02\text{H}$
+\explanation{Bit format: D7=1 (I/O Mode). D6,D5=00 (Port A Mode 0). D4=0 (Port A Output). D3=0 (Port C Upper Output). D2=0 (Port B Mode 0). D1=1 (Port B Input). D0=0 (Port C Lower Output). Binary: 1000 0010b = 82H.}
+\end{check}

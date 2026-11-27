@@ -1,0 +1,142 @@
+\section{The 8257 Direct Memory Access (DMA) Controller}
+
+In standard programmed I/O and interrupt-driven transfers, every data byte moving between a high-speed peripheral (such as a hard disk drive, network interface, or optical drive) and memory must pass through the CPU registers (such as Accumulator $A$ or $AX$).
+
+This software-driven path incurs severe overhead: the CPU must fetch the instruction, decode the opcode, read from the I/O port, compute the memory address, and write the byte to RAM. For mass storage devices transferring millions of bytes per second, this bottleneck limits system bandwidth.
+
+\begin{note}{key}{Direct Memory Access (DMA) Principle}
+\textbf{Direct Memory Access (DMA)} eliminates CPU involvement during mass data transfers. A dedicated hardware chip—the \textbf{DMA Controller}—takes command of the system address, data, and control buses. Data bytes stream directly from the peripheral interface to memory (or vice versa) in a single bus cycle, achieving transfer rates limited only by the access speed of RAM.
+\end{note}
+
+\subsection{Architecture and Channel Structure of the 8257}
+
+The Intel 8257 is a 4-channel programmable DMA controller housed in a 28-pin DIP package. It can manage four independent peripheral devices concurrently through Channels 0, 1, 2, and 3.
+
+Each channel features two 16-bit internal registers:
+
+\begin{enumerate}
+  \item \textbf{DMA Address Register (16-bit):} Holds the starting memory address for the DMA transfer. It automatically increments after each byte is successfully transferred.
+  \item \textbf{Terminal Count Register (14-bit Count + 2-bit Type):} The lower 14 bits ($C_{13}-C_0$) store the programmed number of byte transfers minus one ($N - 1$), allowing transfers of up to $2^{14} = 16,384\text{ bytes } (16\text{ KB})$ per sequence. The counter decrements after each byte transferred.
+  \begin{itemize}
+    \item The upper two bits ($C_{15}, C_{14}$) encode the DMA cycle type:
+    \[
+    \begin{array}{|c|c|l|}
+    \hline
+    C_{15} & C_{14} & \textbf{DMA Transfer Cycle Type} \\
+    \hline
+    0 & 0 & \text{DMA Verify Cycle (Generates addresses without asserting strobes)} \\
+    0 & 1 & \text{DMA Write Cycle (Transfers data from Peripheral to Memory)} \\
+    1 & 0 & \text{DMA Read Cycle (Transfers data from Memory to Peripheral)} \\
+    1 & 1 & \text{Illegal / Reserved} \\
+    \hline
+    \end{array}
+    \]
+  \end{itemize}
+\end{enumerate}
+
+\subsection{8257 Signal Descriptions and Bus Arbitration}
+
+The 8257 operates in two alternating operational states: \textbf{Slave Mode} (when programmed by the CPU) and \textbf{Master Mode} (when controlling the buses during DMA transfers).
+
+\begin{itemize}
+  \item \textbf{$DRQ_0-DRQ_3$ (DMA Request Inputs):} Asynchronous request lines asserted by peripherals requesting DMA service.
+  \item \textbf{$\overline{DACK_0}-\overline{DACK_3}$ (DMA Acknowledge Outputs):} Active-low lines from the 8257 notifying the peripheral that its request is being serviced.
+  \item \textbf{HRQ (Hold Request Output):} Connected to the CPU's \texttt{HOLD} pin. The 8257 pulls HRQ high to request the CPU to float its buses.
+  \item \textbf{HLDA (Hold Acknowledge Input):} Connected to the CPU's \texttt{HLDA} pin. When high, the CPU has tri-stated its buses, giving the 8257 full bus mastership.
+  \item \textbf{AEN (Address Enable Output):} Disables the CPU's bus buffers and peripheral decoders, preventing bus contention during DMA cycles.
+  \item \textbf{ADSTB (Address Strobe Output):} Pulses high to latch the higher-order memory address byte ($A_{15}-A_8$) from data pins $D_7-D_0$ into an external 74LS373 latch.
+  \item \textbf{TC (Terminal Count Output):} Asserts high when the terminal count register reaches $0$, signaling the peripheral that the programmed block transfer is complete.
+  \item \textbf{MARK (Output):} Generates a pulse every 128 bytes of transfer to assist peripheral sector and block framing.
+\end{itemize}
+
+\subsection{Data Transfer Modes: Cycle Stealing vs. Burst Mode}
+
+\begin{enumerate}
+  \item \textbf{Cycle Stealing Mode (Single Byte Transfer):} The peripheral requests DMA for a single byte. The 8257 requests the bus, transfers one byte, and immediately releases the bus back to the CPU. This mode allows the CPU to continue processing code concurrently with slow I/O devices.
+  \item \textbf{Burst Transfer Mode (Block Transfer):} The 8257 retains control of the buses continuously until the entire block of data is transferred (until the Terminal Count reaches zero). This provides maximum possible data throughput for ultra-high-speed devices.
+\end{enumerate}
+
+\subsection{Step-by-Step DMA Transfer Sequence}
+
+\begin{enumerate}
+  \item The peripheral asserts its DMA Request line ($DRQ_n$).
+  \item The 8257 evaluates channel priority and asserts its Hold Request ($HRQ$) pin high to the CPU.
+  \item The CPU finishes its current machine cycle, floats its address, data, and control lines into high impedance, and returns Hold Acknowledge ($HLDA$) high.
+  \item The 8257 asserts Address Enable ($AEN$) high and activates DMA Acknowledge ($\overline{DACK_n}$) to the peripheral.
+  \item The 8257 outputs the memory address: lower byte directly on $A_7-A_0$, and upper byte on $D_7-D_0$ with an $ADSTB$ pulse into an external latch.
+  \item For a \textbf{DMA Write} (Peripheral to Memory), the 8257 asserts both $\overline{IOR}$ and $\overline{MEMW}$ simultaneously. Data flows directly from the peripheral into memory across the system data bus in a single clock cycle!
+  \item The DMA address register increments, and the terminal count decrements.
+  \item When the count reaches zero, the 8257 asserts $TC$ high, drops $HRQ$ low, and relinquishes the bus back to the CPU.
+\end{enumerate}
+
+\begin{widget}{8257-dma}
+\end{widget}
+
+\subsection{Internal Control and Status Registers}
+
+The 8257 contains two dedicated internal control and status registers accessed when $A_3-A_0 = 1000\text{B}$:
+
+\subsubsection{1. Mode Set Register (Write-Only, Port Address $08\text{H}$)}
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+\text{AL} & \text{TCS} & \text{EW} & \text{RP} & \text{EN3} & \text{EN2} & \text{EN1} & \text{EN0} \\
+\hline
+\end{array}
+\]
+\begin{itemize}
+  \item \textbf{AL (Auto Load, Bit 7):} $1 = \text{Enable Channel 2 Auto Load}$. When Channel 2 reaches Terminal Count, it automatically reloads its initial address and count from Channel 3 registers (ideal for continuous CRT refresh).
+  \item \textbf{TCS (TC Stop, Bit 6):} $1 = \text{Disable channel upon Terminal Count}$. Prevents further transfers on that channel until re-enabled by CPU.
+  \item \textbf{EW (Extended Write, Bit 5):} $1 = \text{Extend } \overline{MEMW} \text{ and } \overline{IOW} \text{ pulses}$ by 1 clock state to accommodate slower memory chips.
+  \item \textbf{RP (Rotating Priority, Bit 4):}
+    \begin{itemize}
+      \item $0 = \textbf{Fixed Priority Mode:}$ $\text{Channel 0 (Highest)} > \text{CH1} > \text{CH2} > \text{CH3 (Lowest)}$.
+      \item $1 = \textbf{Rotating Priority Mode:}$ The channel that was just serviced rotates to the lowest priority rank, preventing high-bandwidth devices on Channel 0 from starving other channels.
+    \end{itemize}
+  \item \textbf{EN3-EN0 (Channel Enables, Bits 3-0):} Individual channel enables ($1 = \text{enable Channel } n$, $0 = \text{disable}$).
+\end{itemize}
+
+\subsubsection{2. Status Register (Read-Only, Port Address $08\text{H}$)}
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+0 & 0 & 0 & \text{UP} & \text{TC3} & \text{TC2} & \text{TC1} & \text{TC0} \\
+\hline
+\end{array}
+\]
+\begin{itemize}
+  \item \textbf{UP (Update Flag, Bit 4):} Set to $1$ during Channel 2 Auto-Load update.
+  \item \textbf{TC3-TC0 (Terminal Count Status, Bits 3-0):} Set to $1$ when the corresponding channel reaches Terminal Count. Cleared automatically upon reading the status register.
+\end{itemize}
+
+\subsubsection{3. Architectural Comparison: Intel 8257 vs. Intel 8237}
+\[
+\begin{array}{|l|l|l|}
+\hline
+\textbf{Feature} & \textbf{Intel 8257} & \textbf{Intel 8237 (High Performance)} \\
+\hline
+\text{Data Transfer Rate} & \text{Up to } 1.6\text{ MB/s} & \text{Up to } 2.5\text{ MB/s} \\
+\hline
+\text{Memory-to-Memory} & \text{Not supported (I/O to Mem only)} & \text{Supported using Channel 0 and 1} \\
+\hline
+\text{Transfer Modes} & \text{Single byte / Burst} & \text{Single, Block, Demand, Cascade} \\
+\hline
+\text{Active Edge Polarity} & \text{Fixed active high DRQ} & \text{Programmable DREQ/DACK polarities} \\
+\hline
+\text{Auto-Initialization} & \text{Channel 2 only (via CH3)} & \text{All 4 channels supported independently} \\
+\hline
+\end{array}
+\]
+
+\begin{check}{DMA Bus Control Mechanism}
+During a DMA memory write transaction, which control lines are asserted by the 8257 controller?
+\item $\overline{MEMR}$ and $\overline{IOW}$
+\item $\overline{IOR}$ and $\overline{MEMW}$ simultaneously [correct]
+\item Only $\overline{MEMW}$
+\item Only $\overline{IOR}$
+\explanation{In a DMA write cycle, data moves directly from an I/O peripheral into memory without buffering in the CPU. The 8257 asserts both I/O Read (IOR) to enable peripheral output and Memory Write (MEMW) to strobe data into the memory cell at the exact same instant.}
+\end{check}
