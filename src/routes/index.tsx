@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUpRight, BookOpen, BookOpenCheck, Clock3, Database, GitPullRequest, Globe, MessageSquare, Network, Search } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, BookOpen, BookOpenCheck, Clock3, Cpu, Database, GitPullRequest, Globe, MessageSquare, Network, Search } from 'lucide-react'
 import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
 import type { Lesson } from '#/data/lessons'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
@@ -146,6 +146,7 @@ const subjectIcons = new Map<string, typeof BookOpen>([
   ['Web systems', Globe],
   ['Databases', Database],
   ['Distributed systems', Network],
+  ['Advanced Microprocessor', Cpu],
 ])
 
 function LessonRow({ lesson, search }: { lesson: Lesson; search: LibrarySearch }) {
