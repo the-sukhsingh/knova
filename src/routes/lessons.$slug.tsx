@@ -13,6 +13,7 @@ import '../tensorium-design.css'
 import workspaceCss from '../tensorium/workspace.css?url'
 import { ALL_UP_CHAPTERS } from '../tensorium/lib/content-service'
 import { DocumentCompiler } from '../tensorium/lib/document-compiler'
+import { ReferenceWorkspace } from '../tensorium/reference/workspace'
 
 export const Route = createFileRoute('/lessons/$slug')({
   validateSearch: validateLibrarySearch,
@@ -34,65 +35,12 @@ export const Route = createFileRoute('/lessons/$slug')({
 function LessonPage() {
   const { lesson, subject, lessons } = Route.useLoaderData()
   const librarySearch = Route.useSearch()
-  if (!lesson && subject) return <SubjectOverview subject={subject} chapters={lessons} />
+  const { slug } = Route.useParams()
+  if (!lesson && subject) return <ReferenceWorkspace subjectSlug={slug} />
   if (!lesson) {
     return <main className="site-frame"><div className="lesson-not-found"><CircleHelp size={30} /><h1>This lesson is unavailable</h1><Link to="/" search={librarySearch} hash="library"><ArrowLeft size={15} /> Back to the library</Link></div></main>
   }
   return <LessonReader key={lesson.slug} lesson={lesson} />
-}
-
-function SubjectOverview({ subject, chapters }: { subject: string; chapters: Lesson[] }) {
-  const sectionCount = chapters.reduce((total, chapter) => total + chapter.sections.filter((section) => section.kind === 'heading').length, 0)
-  const readingMinutes = chapters.reduce((total, chapter) => total + chapter.readMinutes, 0)
-  const featuredChapter = chapters[0]
-  return (
-    <div className="subject-page lesson-design">
-      <header className="topbar commonroom-header subject-topbar">
-        <Link to="/" hash="library" className="brand" aria-label="Commonroom home"><span className="brand-mark"><BookOpenCheck size={17} /></span><span>commonroom</span></Link>
-        <nav className="main-nav" aria-label="Main navigation"><Link to="/" hash="library" className="nav-active">Library</Link><Link to="/review">Editor desk</Link><Link to="/profile">Profile</Link></nav>
-        <div className="top-actions"><MobileNav /><GoogleSignInButton /></div>
-      </header>
-      <div className="subject-workspace">
-        <aside className="subject-explorer" aria-label="Subject explorer">
-          <Link className="explorer-back" to="/" hash="library"><ArrowLeft size={15} /> Library</Link>
-          <div className="explorer-course"><span className="explorer-course-mark"><BookOpenCheck size={16} /></span><div><small>COURSE</small><strong>{subject}</strong></div></div>
-          <p className="explorer-label">COURSE CONTENTS <span>{chapters.length}</span></p>
-          <nav aria-label="Chapters in this subject">{chapters.map((chapter, index) => <a key={chapter.slug} href={`#chapter-${chapter.slug}`}><span>{String(index + 1).padStart(2, '0')}</span><span className="explorer-chapter-title">{chapter.title}</span></a>)}</nav>
-        </aside>
-        <div className="subject-content">
-          <div className="subject-breadcrumb"><Link to="/" hash="library">Library</Link><ChevronRight size={14} /><span>{subject}</span></div>
-          <section className="course-mast" aria-labelledby="subject-title">
-            <div className="course-mast-copy">
-              <p className="course-overline">LEARNING PATH <span>·</span> {chapters.length} CHAPTERS</p>
-              <h1 id="subject-title">{subject}</h1>
-              <p>Build a clear foundation, one chapter at a time. Read the explanations, explore the diagrams, and help improve what comes next.</p>
-              <div className="course-facts"><span><BookOpenCheck size={15} /> {sectionCount} key ideas</span><span><Clock3 size={15} /> {readingMinutes} min of reading</span></div>
-            </div>
-            <div className="course-mast-art" aria-hidden="true">
-              <div className="course-art-grid" />
-              <div className="course-art-chip"><span>{subject.split(/\s+/).map((word) => word[0]).join('').slice(0, 3).toUpperCase()}</span><i /><i /><i /></div>
-              <div className="course-art-node node-one" /><div className="course-art-node node-two" /><div className="course-art-node node-three" />
-              <span className="course-art-label label-one">IDEAS</span><span className="course-art-label label-two">SYSTEMS</span>
-            </div>
-            <div className="course-start-row">
-              <div><span>Start learning</span><strong>{featuredChapter?.title ?? 'Explore the course'}</strong></div>
-              {featuredChapter && <Link to="/lessons/$slug" params={{ slug: featuredChapter.slug }} className="course-start-button">Begin chapter <ArrowRight size={16} /></Link>}
-            </div>
-          </section>
-
-          <section className="course-curriculum" aria-labelledby="curriculum-title">
-            <div className="curriculum-heading"><div><p>YOUR STUDY PATH</p><h2 id="curriculum-title">Course contents</h2></div><span>{chapters.length} chapters <i>·</i> {readingMinutes} min</span></div>
-            <div className="chapter-list" aria-label={`${subject} chapters`}>
-            {chapters.map((chapter, index) => {
-              const sections = chapter.sections.filter((section): section is Extract<typeof section, { kind: 'heading' }> => section.kind === 'heading')
-              return <article className="chapter-card" id={`chapter-${chapter.slug}`} key={chapter.slug}><div className="chapter-number">{String(index + 1).padStart(2, '0')}</div><div className="chapter-card-body"><p className="chapter-meta">CHAPTER {String(index + 1).padStart(2, '0')} <span>·</span> {chapter.readMinutes} MIN</p><h3>{chapter.title}</h3><p className="chapter-summary">{chapter.summary}</p>{sections.length > 0 && <div className="chapter-sections"><span>Key ideas</span><ul>{sections.map((section, sectionIndex) => <li key={sectionIndex}>{section.text}</li>)}</ul></div>}</div><Link className="chapter-open" to="/lessons/$slug" params={{ slug: chapter.slug }} aria-label={`Open ${chapter.title}` }><ArrowRight size={17} /></Link></article>
-            })}
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 function LessonReader({ lesson }: { lesson: Lesson }) {
