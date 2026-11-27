@@ -1,0 +1,105 @@
+\section{The 8051 Microcontroller Architecture}
+
+Introduced by Intel in 1980, the 8051 is an 8-bit microcontroller designed specifically for embedded control systems. 
+
+Unlike a general-purpose microprocessor (such as the 8085 or 8086) which contains only a CPU and requires external chips for RAM, ROM, timers, and I/O ports, the 8051 is a self-contained \textbf{"computer on a chip"}.
+
+\subsection{Key Hardware Specifications}
+
+A standard 8051 microcontroller integrates the following on a single silicon die:
+\begin{itemize}
+  \item 8-bit CPU with Boolean bit-processing capabilities.
+  \item \textbf{4 KB of On-Chip Program Memory (ROM/EPROM/Flash):} Expandable to 64 KB externally.
+  \item \textbf{128 Bytes of On-Chip Data Memory (RAM):} Expandable to 64 KB externally.
+  \item \textbf{32 Bidirectional I/O Lines:} Organized as four 8-bit ports ($P_0, P_1, P_2, P_3$).
+  \item \textbf{Two 16-bit Timers/Counters:} Timer 0 and Timer 1.
+  \item \textbf{Full-Duplex UART Serial Channel:} Supports programmable baud rates.
+  \item \textbf{Five-Vector, Two-Priority Interrupt Architecture.}
+  \item On-chip crystal oscillator generating system timing (typically $11.0592\text{ MHz}$ or $12\text{ MHz}$).
+\end{itemize}
+
+\subsection{Harvard Architecture: Separate Code and Data Spaces}
+
+The 8051 employs a \textbf{Harvard Architecture}, where program code (ROM) and data memory (RAM) exist in completely separate physical address spaces and utilize independent bus paths:
+
+\[
+\begin{array}{|l|c|l|l|}
+\hline
+\textbf{Memory Space} & \textbf{Address Range} & \textbf{Access Instruction} & \textbf{Control Strobe} \\
+\hline
+\text{Internal Program ROM} & 0000\text{H} - 0\text{FFFH } (4\text{ KB}) & \texttt{MOVC A, @A+DPTR} & \overline{PSEN} \text{ (Program Store Enable)} \\
+\text{External Program ROM} & 0000\text{H} - \text{FFFFH } (64\text{ KB}) & \texttt{MOVC A, @A+PC} & \overline{PSEN} \\
+\text{Internal Data RAM} & 00\text{H} - 7\text{FH } (128\text{ Bytes}) & \texttt{MOV A, direct / @Ri} & \text{Internal CPU bus} \\
+\text{Special Function Regs} & 80\text{H} - \text{FFH } (21\text{ SFRs}) & \texttt{MOV direct} & \text{Internal CPU bus} \\
+\text{External Data RAM} & 0000\text{H} - \text{FFFFH } (64\text{ KB}) & \texttt{MOVX A, @DPTR} & \overline{RD} \text{ and } \overline{WR} \\
+\hline
+\end{array}
+\]
+
+\subsection{Internal RAM Organization (128 Bytes)}
+
+The $128$ bytes of on-chip RAM ($00\text{H}-7\text{FH}$) are partitioned into three functional areas:
+
+\sketch{/diagrams/8051-memory-structure.svg}{Fig 9.1: Intel 8051 Internal RAM Memory Layout Across Banks, Bit-Addressable, and SFR Areas}
+
+\subsubsection{1. Working Register Banks ($00\text{H}-1\text{F}\text{H}$)}
+Thirty-two bytes allocated as four distinct banks (Bank 0, Bank 1, Bank 2, Bank 3), each containing eight 8-bit registers ($R_0-R_7$). The active bank is chosen dynamically by the $RS_1$ and $RS_0$ bits of the Program Status Word (PSW):
+\[
+\begin{array}{|c|c|c|c|}
+\hline
+RS_1 & RS_0 & \textbf{Active Register Bank} & \textbf{RAM Address Range} \\
+\hline
+0 & 0 & \text{Bank 0 (Default on reset)} & 00\text{H} - 07\text{H} \\
+0 & 1 & \text{Bank 1} & 08\text{H} - 0\text{FH} \\
+1 & 0 & \text{Bank 2} & 10\text{H} - 17\text{H} \\
+1 & 1 & \text{Bank 3} & 18\text{H} - 1\text{FH} \\
+\hline
+\end{array}
+\]
+
+\subsubsection{2. Bit-Addressable RAM ($20\text{H}-2\text{F}\text{H}$)}
+Sixteen bytes ($16 \times 8 = 128\text{ bits}$) that can be accessed either as standard 8-bit bytes ($20\text{H}-2\text{F}\text{H}$) or as \textbf{128 individually addressable bits} numbered $00\text{H}$ to $7\text{FH}$. 
+
+Instructions such as \texttt{SETB 05H}, \texttt{CLR 2AH}, or \texttt{JB 7FH, TARGET} test and modify individual boolean flags in a single clock cycle without requiring byte masking.
+
+\subsubsection{3. General-Purpose Scratchpad RAM ($30\text{H}-7\text{F}\text{H}$)}
+Eighty bytes of general-purpose read/write storage for variables, buffers, and the system stack.
+
+\begin{note}{warning}{Stack Pointer Reset Value}
+On system reset, the 8051 initializes the Stack Pointer ($SP$) to $07\text{H}$. 
+
+Because the stack increments before pushing data, the first byte pushed will be written to location $08\text{H}$—which is the beginning of Register Bank 1! If an application intends to use Bank 1, it must explicitly relocate the stack pointer to $30\text{H}$ or above in its initialization routine: \texttt{MOV SP, \#2FH}.
+\end{note}
+
+\subsection{The Program Status Word (PSW)}
+
+The 8-bit Program Status Word ($D0\text{H}$) contains math flags and bank selection bits:
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+CY & AC & F_0 & RS_1 & RS_0 & OV & - & P \\
+\hline
+\end{array}
+\]
+\begin{itemize}
+  \item \textbf{CY (Carry Flag):} Also functions as the 1-bit accumulator for Boolean operations.
+  \item \textbf{AC (Auxiliary Carry):} Carries between BCD nibbles during addition.
+  \item \textbf{F0 (User Flag 0):} General-purpose programmable bit flag.
+  \item \textbf{RS1, RS0 (Register Bank Select):} Selects active register bank $0-3$.
+  \item \textbf{OV (Overflow Flag):} Indicates signed arithmetic overflow.
+  \item \textbf{P (Parity Flag):} Automatically tracks even parity in the Accumulator ($1 = \text{even number of 1s}$).
+\end{itemize}
+
+\begin{widget}{8051-ram}
+\end{widget}
+
+\begin{check}{8051 Bit-Addressable Memory Mapping}
+What is the direct bit address of bit 3 of RAM byte location $25\text{H}$?
+\item $25\text{H}$
+\item $28\text{H}$
+\item $2\text{B}\text{H}$ [correct]
+\item $30\text{H}$
+\explanation{Bit addresses start at 00H for byte 20H. Each byte contains 8 bits. For byte 25H (the 6th byte, offset by 5): base bit address = 5 * 8 = 40 = 28H. Bit 3 is at 28H + 3 = 2BH.}
+\end{check}

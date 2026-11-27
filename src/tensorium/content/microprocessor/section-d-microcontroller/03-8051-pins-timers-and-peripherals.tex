@@ -1,0 +1,119 @@
+\section{8051 Pinout, Timers, Peripherals, and Microprocessor Comparison}
+
+The 8051 is housed in a 40-pin Dual In-Line Package. Its 32 I/O pins are divided into four 8-bit ports ($P_0, P_1, P_2, P_3$), each possessing distinct electrical characteristics and dual-function capabilities.
+
+\subsection{Port Electrical Structures and Pin Functions}
+
+\begin{enumerate}
+  \item \textbf{Port 0 (Pins 32-39):} An \textbf{open-drain bidirectional port}.
+  \begin{itemize}
+    \item When used as an ordinary I/O port, Port 0 lacks internal pull-up resistors and requires external pull-up resistors (typically $10\text{ k}\Omega$ networks) to output logic 1.
+    \item When interfacing external memory, Port 0 automatically transforms into the time-multiplexed \textbf{Address/Data Bus ($AD_0-AD_7$)}, using push-pull internal FET drivers.
+  \end{itemize}
+
+  \item \textbf{Port 1 (Pins 1-8):} A quasi-bidirectional I/O port equipped with internal pull-up resistors. It serves solely as general-purpose I/O in the standard 8051.
+  \item \textbf{Port 2 (Pins 21-28):} A quasi-bidirectional I/O port with internal pull-ups. When external memory is attached, Port 2 emits the higher-order 8 bits of the memory address ($A_8-A_{15}$).
+  \item \textbf{Port 3 (Pins 10-17):} A quasi-bidirectional port with internal pull-ups. In addition to general I/O, each pin performs a vital alternate hardware peripheral function:
+\end{enumerate}
+
+\[
+\begin{array}{|c|c|l|}
+\hline
+\textbf{Pin Number} & \textbf{Port Pin} & \textbf{Alternate Hardware Function} \\
+\hline
+10 & P3.0 & \text{RxD (Serial Asynchronous Input)} \\
+11 & P3.1 & \text{TxD (Serial Asynchronous Output)} \\
+12 & P3.2 & \overline{INT0} \text{ (External Hardware Interrupt 0)} \\
+13 & P3.3 & \overline{INT1} \text{ (External Hardware Interrupt 1)} \\
+14 & P3.4 & T_0 \text{ (Timer/Counter 0 External Event Input)} \\
+15 & P3.5 & T_1 \text{ (Timer/Counter 1 External Event Input)} \\
+16 & P3.6 & \overline{WR} \text{ (External Data Memory Write Strobe)} \\
+17 & P3.7 & \overline{RD} \text{ (External Data Memory Read Strobe)} \\
+\hline
+\end{array}
+\]
+
+\subsection{Control Pins}
+
+\begin{itemize}
+  \item \textbf{$\overline{EA}$ / $V_{PP}$ (Pin 31 - External Access):} When tied to $V_{CC}$ (Logic 1), the 8051 executes instructions from its internal 4 KB ROM from $0000\text{H}$ to $0\text{FFFH}$, switching to external ROM for addresses $\ge 1000\text{H}$. When tied to $GND$ (Logic 0), the internal ROM is bypassed entirely and all code is fetched from external memory.
+  \item \textbf{$\overline{PSEN}$ (Pin 29 - Program Store Enable):} Active-low read strobe connected to the $\overline{OE}$ pin of external EPROM/Flash memory. Pulses low twice per machine cycle during instruction fetches.
+  \item \textbf{ALE / $\overline{PROG}$ (Pin 30):} Pulses high at a constant rate of $f_{\text{osc}} / 6$ to demultiplex the $AD_0-AD_7$ address bus into an external 74LS373 latch.
+\end{itemize}
+
+\subsection{Timers and Counters (Timer 0 and Timer 1)}
+
+The 8051 provides two software-configurable 16-bit Timer/Counters. Each timer can be configured to count internal machine cycles (Timer mode) or count external negative-going transitions on pin $T_0$ / $T_1$ (Counter mode).
+
+\subsubsection{Timer Mode Register (TMOD, Address $89\text{H}$)}
+\[
+\begin{array}{|c|c|c|c||c|c|c|c|}
+\hline
+D_7 & D_6 & D_5 & D_4 & D_3 & D_2 & D_1 & D_0 \\
+\hline
+\text{GATE} & C/\overline{T} & M_1 & M_0 & \text{GATE} & C/\overline{T} & M_1 & M_0 \\
+\hline
+\end{array}
+\]
+\textbf{Timer 1 Controls ($D_7-D_4$)} \quad \text{|} \quad \textbf{Timer 0 Controls ($D_3-D_0$)}
+\begin{itemize}
+  \item \textbf{GATE:} When $0$, timer runs whenever control bit $TR_x = 1$. When $1$, timer runs only when $TR_x = 1$ \textbf{and} external pin $\overline{INTx}$ is high (used for pulse-width measurement).
+  \item \textbf{$C/\overline{T}$:} $0 = \text{Timer mode (counts } f_{\text{osc}}/12\text{)}$; $1 = \text{Counter mode (counts transitions on } T_x\text{ pin)}$.
+  \item \textbf{$M_1, M_0$ Operating Modes:}
+  \begin{itemize}
+    \item \textbf{Mode 0 ($00$):} 13-bit timer/counter (compatible with 8048).
+    \item \textbf{Mode 1 ($01$):} 16-bit timer/counter ($0000\text{H}-\text{FFFFH}$, overflows at $65,536$).
+    \item \textbf{Mode 2 ($10$):} \textbf{8-bit Auto-Reload Timer}. $TL_x$ counts from the value pre-loaded in $TH_x$ up to $\text{FFH}$. On overflow, it sets flag $TF_x$ and automatically reloads $TH_x$ into $TL_x$ without software intervention. This mode is universally used to generate accurate UART baud rates!
+    \item \textbf{Mode 3 ($11$):} Split timer mode (Timer 0 splits into two independent 8-bit timers).
+  \end{itemize}
+\end{itemize}
+
+\subsection{Baud Rate Generation via Timer 1 Mode 2}
+
+In standard 8051 serial communications (Mode 1 8-bit UART), Timer 1 is programmed in Mode 2 (8-bit auto-reload). The baud rate formula with crystal frequency $f_{\text{osc}} = 11.0592\text{ MHz}$ is:
+
+\[
+\text{Baud Rate} = \frac{2^{SMOD}}{32} \times \frac{f_{\text{osc}}}{12 \times (256 - TH_1)}
+\]
+
+Where $SMOD$ is bit 7 of register \texttt{PCON} (Baud Rate Doubler bit). If $SMOD = 0$:
+\[
+\text{For } 9600\text{ Baud:} \quad 256 - TH_1 = \frac{11,059,200}{384 \times 9600} = 3 \implies TH_1 = 256 - 3 = 253 = \text{FDH}
+\]
+Setting $TH_1 = \text{FDH}$ generates exactly $9600$ baud with $0.0\%$ timing error!
+
+\begin{widget}{8051-timers}
+\end{widget}
+
+\subsection{Comparison: Microprocessor vs. Microcontroller}
+
+\[
+\begin{array}{|l|l|l|}
+\hline
+\textbf{Feature} & \textbf{Microprocessor (e.g., 8085, 8086)} & \textbf{Microcontroller (e.g., 8051, PIC, ARM Cortex-M)} \\
+\hline
+\text{Core Concept} & \text{CPU is stand-alone on silicon} & \text{Complete microcomputer on a single chip} \\
+\hline
+\text{On-Chip Memory} & \text{No on-chip RAM or ROM} & \text{Contains integrated RAM, ROM/Flash, and EEPROM} \\
+\hline
+\text{Peripheral ICs} & \text{Requires external 8255, 8257, 8259, 8251} & \text{Timers, counters, UART, and I/O ports built-in} \\
+\hline
+\text{Design Flexibility} & \text{Designer customizes memory and I/O size} & \text{Fixed internal resources; expansion possible} \\
+\hline
+\text{System Cost \& Size} & \text{Higher cost, large PCB footprint} & \textbf{Compact, low component count, highly cost-effective} \\
+\hline
+\text{Power Consumption} & \text{Higher power consumption} & \textbf{Ultra-low power (Supports IDLE and Power-Down modes)} \\
+\hline
+\text{Application Focus} & \text{General-purpose computing (PCs, servers)} & \textbf{Dedicated embedded control (Appliances, automotive, IoT)} \\
+\hline
+\end{array}
+\]
+
+\begin{check}{8051 Port 0 Electrical Characteristic}
+Why must an external resistor pull-up pack be connected to Port 0 when used as an ordinary output port?
+\item Port 0 cannot handle current over 1 mA.
+\item Port 0 is constructed with open-drain FETs and lacks internal pull-up resistors. [correct]
+\item Port 0 is strictly an input port in hardware.
+\item Port 0 shares silicon lines with the crystal oscillator.
+\explanation{Port 0 features open-drain output transistors without internal pull-ups. When used for general I/O, writing a 1 leaves the pin floating in high-impedance. External 10 kΩ pull-up resistors are required to pull the line high to Vcc.}
+\end{check}
