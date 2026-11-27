@@ -1,0 +1,128 @@
+\section{8086 Pin Diagram, Operating Modes, and 8086 vs. 8088}
+
+The 8086 is housed in a 40-pin Dual In-Line Package (DIP). To maximize functionality while keeping pin count manageable, Intel implemented dual-purpose pin multiplexing and introduced two hardware operating modes selected by Pin 33 ($MN/\overline{MX}$).
+
+\subsection{Memory Banking and Bus High Enable ($\overline{BHE}$)}
+
+The 8086 addresses $1\text{ MB}$ of memory physically organized as two parallel $512\text{ KB}$ memory banks:
+
+\begin{enumerate}
+  \item \textbf{Even (Lower) Bank:} Contains all even-addressed bytes ($00000\text{H}, 00002\text{H}, \dots, \text{FFFFE}\text{H}$). Connected to data bus lines $D_7-D_0$. Selected by active-low address bit $A_0 = 0$.
+  \item \textbf{Odd (Upper) Bank:} Contains all odd-addressed bytes ($00001\text{H}, 00003\text{H}, \dots, \text{FFFFF}\text{H}$). Connected to data bus lines $D_{15}-D_8$. Selected by active-low control strobe $\overline{BHE} = 0$ (Pin 34).
+\end{enumerate}
+
+\[
+\begin{array}{|c|c|l|l|}
+\hline
+\overline{BHE} & A_0 & \textbf{Data Transfer Type} & \textbf{Active Data Bus Lines} \\
+\hline
+0 & 0 & \text{16-bit word at even address} & D_{15}-D_0 \text{ (Simultaneous 1-cycle access)} \\
+0 & 1 & \text{8-bit byte at odd address} & D_{15}-D_8 \\
+1 & 0 & \text{8-bit byte at even address} & D_7-D_0 \\
+1 & 1 & \text{No memory selection / Inactive} & \text{None} \\
+\hline
+\end{array}
+\]
+
+\begin{note}{warning}{Aligned vs. Misaligned Word Access}
+Reading a 16-bit word starting at an \textbf{even address} (aligned) takes only \textbf{1 bus cycle} (4 clock states) because both banks are accessed simultaneously. Reading a word starting at an \textbf{odd address} (misaligned) requires \textbf{2 consecutive bus cycles} (8 clock states), degrading memory performance by $50\%$.
+\end{note}
+
+\subsection{Minimum Mode vs. Maximum Mode}
+
+Pin 33 ($MN/\overline{MX}$) ties to $+5\text{V}$ (Logic 1) for Minimum Mode or to Ground (Logic 0) for Maximum Mode. Pins 24 through 31 assume completely different hardware functions depending on this pin:
+
+\subsubsection{1. Minimum Mode ($MN/\overline{MX} = 1$)}
+Designed for single-processor, cost-sensitive systems where the 8086 directly generates all bus control signals:
+\begin{itemize}
+  \item \textbf{ALE (Pin 25):} Address Latch Enable for demultiplexing $AD_0-AD_{15}$.
+  \item \textbf{$M/\overline{IO}$ (Pin 28):} Distinguishes Memory ($1$) vs I/O ($0$) bus cycles.
+  \item \textbf{$\overline{RD}$ and $\overline{WR}$ (Pins 32, 29):} Read and Write strobes.
+  \item \textbf{$\overline{INTA}$ (Pin 24):} Interrupt Acknowledge strobe.
+  \item \textbf{$DT/\overline{R}$ and $\overline{DEN}$ (Pins 27, 26):} Data Transmit/Receive direction and Data Enable for external 8286 transceivers.
+  \item \textbf{HOLD and HLDA (Pins 31, 30):} Direct Memory Access request and acknowledge handshaking.
+\end{itemize}
+
+\subsubsection{2. Maximum Mode ($MN/\overline{MX} = 0$)}
+Designed for multiprocessor systems and numeric coprocessor interfacing (e.g., Intel 8087 Math Coprocessor). The 8086 relinquishes control signal generation to an external \textbf{8288 Bus Controller}:
+\begin{itemize}
+  \item \textbf{Status Lines $\overline{S_2}, \overline{S_1}, \overline{S_0}$ (Pins 26, 27, 28):} Decoded by the 8288 bus controller to generate memory read/write and I/O command strobes:
+  \[
+  \begin{array}{|c|c|c|l|}
+  \hline
+  \overline{S_2} & \overline{S_1} & \overline{S_0} & \textbf{Processor State} \\
+  \hline
+  0 & 0 & 0 & \text{Interrupt Acknowledge} \\
+  0 & 0 & 1 & \text{Read I/O Port} \\
+  0 & 1 & 0 & \text{Write I/O Port} \\
+  0 & 1 & 1 & \text{Halt} \\
+  1 & 0 & 0 & \text{Instruction Fetch} \\
+  1 & 0 & 1 & \text{Read Memory} \\
+  1 & 1 & 0 & \text{Write Memory} \\
+  1 & 1 & 1 & \text{Passive / Inactive} \\
+  \hline
+  \end{array}
+  \]
+  \item \textbf{Queue Status Lines $QS_1, QS_0$ (Pins 24, 25):} Inform coprocessors (like 8087) of 8086 instruction queue activity ($00 = \text{No operation}, 01 = \text{First byte fetched from queue}, 10 = \text{Queue emptied}, 11 = \text{Subsequent byte from queue}$).
+  \item \textbf{$\overline{LOCK}$ (Pin 29):} Output asserted low when executing instructions prefixed by \texttt{LOCK}. Prevents other bus masters from seizing the bus during critical read-modify-write sequences.
+  \item \textbf{$\overline{RQ}/\overline{GT_0}$ and $\overline{RQ}/\overline{GT_1}$ (Pins 30, 31):} Bidirectional Request/Grant lines replacing HOLD/HLDA for multiprocessor arbitration.
+\end{itemize}
+
+\subsection{Comparison: Intel 8086 vs. Intel 8088}
+
+The 8088 is a low-cost variant of the 8086 released in 1979 to allow computer manufacturers (including IBM for the original IBM PC) to use inexpensive 8-bit support ICs and circuit boards.
+
+\[
+\begin{array}{|l|l|l|}
+\hline
+\textbf{Feature} & \textbf{Intel 8086} & \textbf{Intel 8088} \\
+\hline
+\text{Internal Architecture} & 16\text{-bit execution unit} & 16\text{-bit execution unit (Identical)} \\
+\hline
+\text{External Data Bus} & 16\text{-bit bidirectional } (AD_{15}-AD_0) & 8\text{-bit bidirectional } (AD_7-AD_0) \\
+\hline
+\text{Address Bus} & 20\text{-bit } (1\text{ MB space}) & 20\text{-bit } (1\text{ MB space}) \\
+\hline
+\text{Instruction Queue} & 6\text{ bytes} & 4\text{ bytes} \\
+\hline
+\text{Memory Banking} & 2\text{ banks (Even and Odd, } 512\text{ KB each)} & \text{Single bank (No banking needed)} \\
+\hline
+\text{Pin 34} & \overline{BHE}/S_7 \text{ (Bus High Enable)} & \overline{SS_0} \text{ (Status line matching } S_0) \\
+\hline
+\text{Pin 28 (Min Mode)} & M/\overline{IO} \text{ (Memory High, IO Low)} & IO/\overline{M} \text{ (IO High, Memory Low)} \\
+\hline
+\text{16-Bit Word Transfer} & 1\text{ bus cycle if aligned} & \text{Always } 2\text{ consecutive bus cycles} \\
+\hline
+\end{array}
+\]
+
+\subsection{Coprocessor Interfacing: Intel 8087 Numeric Data Processor (NDP)}
+
+The Intel 8087 is a tightly coupled math coprocessor that extends the 8086 architecture to execute hardware floating-point, logarithmic, and trigonometric computations up to $100\times$ faster than software routines.
+
+\subsubsection{1. Maximum Mode Hardware Connection}
+The 8087 operates strictly in **Maximum Mode** ($\text{MN}/\overline{\text{MX}} = 0$) in parallel with the 8086:
+\begin{itemize}
+  \item \textbf{Shared Multiplexed Buses:} Address/data lines $AD_{15}-AD_0$ and status lines $S_2-S_0$ are wired directly in parallel between the 8086 and 8087.
+  \item \textbf{Queue Status Tracking ($QS_1, QS_0$):} The 8087 monitors the 8086 instruction queue in real-time. When an escape instruction (\texttt{ESC}, opcode $11011\text{B}$) appears at the head of the queue, the 8087 recognizes it as a math operation and begins execution.
+  \item \textbf{Bus Seizure via $\overline{\text{RQ}}/\overline{\text{GT}}$:} When the 8087 needs to load or store operands from/to memory, it pulses the shared bidirectional $\overline{\text{RQ}}/\overline{\text{GT}_0}$ line. The 8086 completes its current bus cycle and grants bus mastery to the 8087.
+  \item \textbf{Synchronization via $\overline{\text{TEST}}$ and \texttt{WAIT}:} While the 8087 is calculating, it raises its \textbf{BUSY} output, which is wired directly to the 8086 \textbf{$\overline{\text{TEST}}$} pin. When the 8086 executes the \texttt{WAIT} (or \texttt{FWAIT}) instruction, it idles until $\overline{\text{TEST}}$ goes low, guaranteeing that the coprocessor has finished writing the result before the CPU reads it.
+\end{itemize}
+
+\subsubsection{2. Supported IEEE 754 Data Formats}
+\begin{itemize}
+  \item \textbf{Single-Precision Real ($32$ bits):} 1 sign bit, 8 exponent bits, 23 significand bits.
+  \item \textbf{Double-Precision Real ($64$ bits):} 1 sign bit, 11 exponent bits, 52 significand bits.
+  \item \textbf{Temporary Real ($80$ bits):} 1 sign bit, 15 exponent bits, 64 explicit significand bits. All internal 8087 calculations use this format in an 8-level, 80-bit register stack ($ST(0)-ST(7)$) to avoid intermediate rounding error.
+  \item \textbf{Packed BCD ($80$ bits):} 18 decimal digits with sign bit.
+  \item \textbf{Signed Integers:} Short ($16$ bits), Long ($32$ bits), and Quad ($64$ bits).
+\end{itemize}
+
+\begin{check}{Bank Selection Decoding}
+Which signal combination enables the transfer of an 8-bit byte from an odd memory address in the 8086?
+\item $\overline{BHE} = 0 \text{ and } A_0 = 1$ [correct]
+\item $\overline{BHE} = 1 \text{ and } A_0 = 0$
+\item $\overline{BHE} = 0 \text{ and } A_0 = 0$
+\item $\overline{BHE} = 1 \text{ and } A_0 = 1$
+\explanation{In 8086 memory banking, odd addresses reside in the upper memory bank connected to data lines D15-D8 and are enabled by active-low BHE = 0. When only an odd byte is accessed, A0 is 1 to disable the lower (even) bank.}
+\end{check}

@@ -1,0 +1,155 @@
+\section{8086 Addressing Modes and Advanced Instruction Set}
+
+The 8086 provides a versatile set of addressing modes to calculate the \textbf{Effective Address (EA)} of memory operands, supporting high-level language data structures like multi-dimensional arrays, records, and stack frames.
+
+\subsection{The Addressing Modes of 8086}
+
+The Effective Address (EA) is the 16-bit offset of the operand within its logical segment. In the 8086, the EA is computed by combining up to three components:
+
+\[
+EA = \text{Base Register } (BX \text{ or } BP) + \text{Index Register } (SI \text{ or } DI) + \text{Displacement } (8\text{-bit or } 16\text{-bit})
+\]
+
+\begin{enumerate}
+  \item \textbf{Immediate Addressing Mode:} The operand is part of the instruction itself.
+  \begin{code}{assembly}
+MOV AX, 10ABH   ; Immediate 16-bit constant loaded into register AX
+MOV BL, 25H     ; Immediate 8-bit constant loaded into register BL
+  \end{code}
+
+  \item \textbf{Register Addressing Mode:} The operand is contained in an 8-bit or 16-bit general register. No memory bus access is required.
+  \begin{code}{assembly}
+MOV AX, BX      ; Copy 16-bit word from BX to AX
+MOV DH, CL      ; Copy 8-bit byte from CL to DH
+ADD SI, DI      ; Add 16-bit index DI to SI
+  \end{code}
+
+  \item \textbf{Direct Addressing Mode:} The 16-bit offset of the operand is explicitly provided inside the instruction.
+  \[
+  EA = \text{Displacement} \implies \text{Physical Address} = (DS \times 10\text{H}) + \text{Displacement}
+  \]
+  \begin{code}{assembly}
+MOV AX, [5000H] ; Read 16-bit word at DS:5000H into register AX
+MOV [7000H], CX ; Store word from CX into DS:7000H
+  \end{code}
+
+  \item \textbf{Register Indirect Addressing Mode:} The operand's offset is stored in register $BX, BP, SI,$ or $DI$.
+  \[
+  EA = [BX] \text{ or } [BP] \text{ or } [SI] \text{ or } [DI]
+  \]
+  \begin{code}{assembly}
+MOV AX, [BX]    ; Default segment: DS -> Physical = (DS * 10H) + BX
+MOV DX, [BP]    ; Default segment: SS -> Physical = (SS * 10H) + BP
+  \end{code}
+
+  \item \textbf{Based Addressing Mode:} The offset is the sum of a base register ($BX$ or $BP$) and an 8-bit or 16-bit displacement:
+  \[
+  EA = [BX] + \text{disp} \quad (\text{Segment: } DS) \quad \text{or} \quad EA = [BP] + \text{disp} \quad (\text{Segment: } SS)
+  \]
+  \begin{code}{assembly}
+MOV AX, [BX + 04H]  ; Access structure field relative to base record pointer
+MOV CX, [BP + 06H]  ; Access stack parameter relative to stack frame base
+  \end{code}
+
+  \item \textbf{Indexed Addressing Mode:} The offset is the sum of an index register ($SI$ or $DI$) and a displacement:
+  \[
+  EA = [SI] + \text{disp} \quad \text{or} \quad EA = [DI] + \text{disp}
+  \]
+  \begin{code}{assembly}
+MOV AX, [SI + 2000H] ; Access array element at index SI from array base
+  \end{code}
+
+  \item \textbf{Based Indexed Addressing Mode:} The offset is the sum of one base register and one index register:
+  \[
+  EA = [BX \text{ or } BP] + [SI \text{ or } DI]
+  \]
+  \begin{code}{assembly}
+MOV AX, [BX + SI]    ; Access 2D array row BX and column SI
+MOV DX, [BP + DI]    ; Stack-based 2D lookup
+  \end{code}
+
+  \item \textbf{Based Indexed with Displacement:} Combines base, index, and an explicit offset:
+  \[
+  EA = [BX \text{ or } BP] + [SI \text{ or } DI] + \text{disp}
+  \]
+  \begin{code}{assembly}
+MOV AX, [BX + SI + 10H] ; Access record element in array of structures
+  \end{code}
+\end{enumerate}
+
+\subsection{Specialized 8086 Instruction Features}
+
+\subsubsection{1. String Manipulation Primitives}
+The 8086 provides dedicated high-speed string instructions that operate on memory arrays using $DS:SI$ (source) and $ES:DI$ (destination), automatically updating pointers based on the Direction Flag ($DF$):
+\begin{itemize}
+  \item \texttt{MOVSB} / \texttt{MOVSW}: Move byte/word from $[DS:SI]$ to $[ES:DI]$.
+  \item \texttt{CMPSB} / \texttt{CMPSW}: Compare string elements and set flags.
+  \item \texttt{SCASB} / \texttt{SCASW}: Scan string for value matching Accumulator $AL/AX$.
+  \item \texttt{LODSB} / \texttt{STOSB}: Load string byte into $AL$, or store $AL$ into $[ES:DI]$.
+  \item \textbf{Repeat Prefixes (\texttt{REP}, \texttt{REPE/REPZ}, \texttt{REPNE/REPNZ}):} Repeats the string instruction until $CX = 0$ or the zero condition terminates.
+\end{itemize}
+
+\begin{code}{assembly}
+; High-speed memory block copy of 100 bytes using REP MOVSB
+        LEA SI, SOURCE_BUF    ; SI = Offset of source buffer
+        LEA DI, DEST_BUF      ; DI = Offset of destination buffer
+        MOV CX, 100           ; CX = String length counter
+        CLD                   ; Clear DF (auto-increment SI & DI)
+        REP MOVSB             ; Repeat copy until CX reaches 0
+\end{code}
+
+\subsubsection{2. The \texttt{XLAT} (Translate) Instruction}
+\texttt{XLAT} implements single-cycle lookup table conversion. It replaces the byte in $AL$ with the byte located at offset $BX + AL$ in the data segment:
+\[
+AL \leftarrow [DS:BX + AL]
+\]
+This instruction is widely used for code conversions such as ASCII to 7-Segment displays or EBCDIC to ASCII.
+
+\subsubsection{3. Loop Control Instructions}
+\texttt{LOOP target} automatically decrements register $CX$ and jumps to the target label if $CX \neq 0$, eliminating separate decrement and conditional jump instructions.
+
+\subsection{8086 Assembler Directives}
+
+Assembler directives are pseudo-instructions directed to the assembler program (e.g., MASM, TASM) rather than the CPU. They generate no machine code directly, but guide memory allocation, segment structure, and symbol resolution.
+
+\subsubsection{1. Data Definition Directives}
+\begin{itemize}
+  \item \textbf{\texttt{DB} (Define Byte):} Allocates 1 byte ($8$ bits) per item. Example: \texttt{SCORES DB 95, 87, 92} or \texttt{MSG DB 'HELLO$', 0}.
+  \item \textbf{\texttt{DW} (Define Word):} Allocates 1 word ($16$ bits = 2 bytes) in little-endian order. Example: \texttt{TABLE DW 1234H, 5678H}.
+  \item \textbf{\texttt{DD} (Define Doubleword):} Allocates 2 words ($32$ bits = 4 bytes). Often used for 32-bit segment:offset pointers.
+  \item \textbf{\texttt{DQ} (Define Quadword):} Allocates 4 words ($64$ bits = 8 bytes), used for double-precision floating-point numbers.
+  \item \textbf{\texttt{DT} (Define Tenbytes):} Allocates 10 bytes ($80$ bits), used for packed BCD numbers or 8087 80-bit extended precision floats.
+  \item \textbf{\texttt{DUP} Operator:} Duplicates a value $N$ times. Example: \texttt{BUFFER DB 100 DUP(?)} reserves an uninitialized 100-byte buffer.
+\end{itemize}
+
+\subsubsection{2. Segment Definition and Register Association}
+\begin{itemize}
+  \item \textbf{\texttt{SEGMENT} and \texttt{ENDS}:} Enclose a logical segment block (e.g. \texttt{DATA\_SEG SEGMENT} ... \texttt{DATA\_SEG ENDS}).
+  \item \textbf{\texttt{ASSUME}:} Informs the assembler which logical segment name belongs to which segment register. Example:
+  \begin{code}{assembly}
+  ASSUME CS:CODE_SEG, DS:DATA_SEG, SS:STACK_SEG
+  \end{code}
+\end{itemize}
+
+\subsubsection{3. Procedure and Scope Directives}
+\begin{itemize}
+  \item \textbf{\texttt{PROC} and \texttt{ENDP}:} Enclose a procedure or subroutine.
+  \item \textbf{\texttt{NEAR} vs. \texttt{FAR}:} \texttt{NEAR} specifies intra-segment calling (only $IP$ is pushed/popped, using single-word \texttt{RET}); \texttt{FAR} specifies inter-segment calling (both $CS$ and $IP$ are pushed/popped, using two-word \texttt{RETF}).
+\end{itemize}
+
+\subsubsection{4. Memory and Pointer Modifiers}
+\begin{itemize}
+  \item \textbf{\texttt{ORG} (Origin):} Sets the location counter to a specific offset (e.g. \texttt{ORG 100H} for DOS \texttt{.COM} files).
+  \item \textbf{\texttt{EQU} (Equate):} Defines a symbolic constant without allocating memory (e.g. \texttt{MAX\_COUNT EQU 50}).
+  \item \textbf{\texttt{OFFSET}:} Returns the 16-bit displacement of a variable from the base of its segment (e.g. \texttt{MOV SI, OFFSET BUFFER}).
+  \item \textbf{\texttt{PTR} (Pointer Operator):} Resolves operand size ambiguity. Example: \texttt{MOV [BX], 5} is ambiguous; \texttt{MOV BYTE PTR [BX], 5} or \texttt{MOV WORD PTR [BX], 5} explicitly specifies operand width.
+\end{itemize}
+
+\begin{check}{Default Segment Binding}
+When an instruction uses Base Pointer register $BP$ (e.g. \texttt{MOV AX, [BP + 4]}), which segment register is used by default to generate the physical address?
+\item Data Segment ($DS$)
+\item Stack Segment ($SS$) [correct]
+\item Code Segment ($CS$)
+\item Extra Segment ($ES$)
+\explanation{In the 8086 architecture, memory references utilizing BP as the base pointer default to the Stack Segment (SS), reflecting BP's primary role as a stack-frame pointer for local variables and subroutine parameters.}
+\end{check}

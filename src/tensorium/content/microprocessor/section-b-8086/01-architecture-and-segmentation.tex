@@ -1,0 +1,110 @@
+\section{8086 Internal Architecture and Memory Segmentation}
+
+Introduced by Intel in 1978, the 8086 is a true 16-bit microprocessor with a 16-bit internal Arithmetic and Logic Unit, a 16-bit external data bus, and a 20-bit address bus capable of directly addressing $2^{20} = 1,048,576\text{ bytes } (1\text{ MB})$ of physical memory.
+
+\subsection{BIU and EU: Pipelined Architecture}
+
+Unlike preceding processors that interleaved instruction fetching and execution sequentially, the 8086 divides internal operations into two autonomous functional processing units:
+
+\begin{enumerate}
+  \item \textbf{Bus Interface Unit (BIU):} Handles all external bus transactions. The BIU is responsible for:
+  \begin{itemize}
+    \item Generating 20-bit physical addresses using segment registers and address adders.
+    \item Fetching instruction opcodes from memory and storing them in an internal \textbf{6-byte FIFO Instruction Queue}.
+    \item Reading and writing operand bytes to/from external memory and I/O ports.
+  \end{itemize}
+
+  \item \textbf{Execution Unit (EU):} Decodes and executes instructions received from the queue. The EU contains:
+  \begin{itemize}
+    \item The 16-bit ALU, general registers, pointer and index registers.
+    \item The 16-bit Flag register.
+    \item Control circuitry that receives opcodes from the BIU queue, decodes them, and directs internal data paths.
+  \end{itemize}
+\end{enumerate}
+
+\begin{note}{key}{The 6-Byte Prefetch Queue and Pipelining}
+While the Execution Unit is busy decoding and computing arithmetic operations for instruction $N$, the Bus Interface Unit does not sit idle. Whenever there are at least 2 free bytes in the 6-byte queue, the BIU autonomously fetches the next successive instruction bytes from memory. 
+
+This overlapping of instruction fetch and execution phases forms primitive \textbf{instruction pipelining}, dramatically speeding up execution by virtually eliminating the instruction fetch latency for sequential code.
+\end{note}
+
+\subsection{16-Bit Register Set}
+
+The 8086 register file contains 14 sixteen-bit registers categorized into four functional groups:
+
+\subsubsection{1. General-Purpose Data Registers}
+Four 16-bit registers that can be accessed as either a whole 16-bit word ($AX, BX, CX, DX$) or as two independent 8-bit registers (High byte: $AH, BH, CH, DH$; Low byte: $AL, BL, CL, DL$):
+\begin{itemize}
+  \item \textbf{AX (Accumulator):} Preferred register for arithmetic, logical, and all I/O port instructions (\texttt{IN}, \texttt{OUT}). Required in word multiplications and divisions.
+  \item \textbf{BX (Base Register):} Serves as a base pointer for data access in memory addressing modes (\texttt{MOV AL, [BX]}).
+  \item \textbf{CX (Count Register):} Serves as an automatic loop counter for \texttt{LOOP} instructions and shift/rotate instructions (\texttt{SHL AX, CL}).
+  \item \textbf{DX (Data Register):} Holds upper 16 bits of 32-bit arithmetic results, and stores 16-bit port addresses for indirect I/O instructions (\texttt{IN AL, DX}).
+\end{itemize}
+
+\subsubsection{2. Pointer and Index Registers}
+\begin{itemize}
+  \item \textbf{Stack Pointer (SP):} 16-bit offset into the Stack Segment pointing to the current top of stack.
+  \item \textbf{Base Pointer (BP):} 16-bit base offset into the Stack Segment, predominantly used in high-level language subroutines to access passed parameters on the stack frame.
+  \item \textbf{Source Index (SI):} Offset register used in indexed addressing and as the source pointer in string instructions (default segment: $DS$).
+  \item \textbf{Destination Index (DI):} Offset register used in indexed addressing and as destination pointer in string instructions (strictly bound to $ES$).
+\end{itemize}
+
+\subsubsection{3. Segment Registers and Instruction Pointer}
+\begin{itemize}
+  \item \textbf{CS (Code Segment):} Holds base segment address of the executable instructions.
+  \item \textbf{DS (Data Segment):} Holds base segment address of program variables and data.
+  \item \textbf{SS (Stack Segment):} Holds base segment address of the system stack.
+  \item \textbf{ES (Extra Segment):} Holds base segment address for additional data (e.g., string destinations).
+  \item \textbf{IP (Instruction Pointer):} 16-bit offset of the next instruction byte to be fetched within the Code Segment ($CS$).
+\end{itemize}
+
+\subsection{The 16-Bit Flag Register}
+
+The 8086 Flag register contains 9 active flags (6 conditional status flags and 3 control flags):
+
+\[
+\begin{array}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+15 & 14 & 13 & 12 & 11 & 10 & 9 & 8 & 7 & 6 & 5 & 4 & 3 & 2 & 1 & 0 \\
+\hline
+X & X & X & X & \text{OF} & \text{DF} & \text{IF} & \text{TF} & \text{SF} & \text{ZF} & X & \text{AF} & X & \text{PF} & X & \text{CF} \\
+\hline
+\end{array}
+\]
+
+\begin{itemize}
+  \item \textbf{Status Flags (CF, PF, AF, ZF, SF, OF):} Carry, Parity, Auxiliary Carry, Zero, Sign, and \textbf{Overflow (OF)}. Overflow is set when a signed arithmetic operation yields a result exceeding signed magnitude (e.g. $+127 + 1 = -128$).
+  \item \textbf{Control Flags (TF, IF, DF):}
+  \begin{itemize}
+    \item \textbf{Trap Flag (TF):} When set to $1$, puts processor in single-step debugging mode, firing a Type 1 interrupt after every single instruction.
+    \item \textbf{Interrupt Flag (IF):} When $1$, enables the external maskable \texttt{INTR} pin; when $0$ (via \texttt{CLI}), masks \texttt{INTR}.
+    \item \textbf{Direction Flag (DF):} Controls auto-increment/decrement of $SI$ and $DI$ in string instructions. $DF=0$ (via \texttt{CLD}) auto-increments forward; $DF=1$ (via \texttt{STD}) auto-decrements backward.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Memory Segmentation and 20-Bit Physical Address Calculation}
+
+The $1\text{ MB}$ physical address space ($00000\text{H}-\text{FFFFF}\text{H}$) is organized into logical segments. Each segment is at most $64\text{ KB}$ ($2^{16}$ bytes) in size, starting at an address evenly divisible by $16$ (called a \textit{paragraph} boundary).
+
+To generate a 20-bit physical memory address from a 16-bit Segment Register and a 16-bit Offset Register, the Bus Interface Unit shifts the Segment Register left by 4 bit positions (multiplying by $16_{10}$ or $10\text{H}$) and adds the 16-bit offset:
+
+\[
+\text{Physical Address} = (\text{Segment Register} \times 10\text{H}) + \text{Offset}
+\]
+
+\sketch{/diagrams/8086-segmentation-physical-address.svg}{Fig 7.1: 8086 20-Bit Physical Address Generation from Segment and Offset Registers}
+
+\begin{widget}{8086-segmentation}
+\end{widget}
+
+\begin{decoder}{8086-address-decoder}
+\end{decoder}
+
+\begin{check}{Physical Address Calculation}
+If the Code Segment register $CS = 2400\text{H}$ and the Instruction Pointer $IP = 0150\text{H}$, what physical memory address does the 8086 fetch?
+\item $24150\text{H}$ [correct]
+\item $24015\text{H}$
+\item $01500\text{H}$
+\item $25500\text{H}$
+\explanation{The BIU shifts CS left by 4 bits: 2400H * 10H = 24000H. Adding IP offset: 24000H + 0150H = 24150H.}
+\end{check}
