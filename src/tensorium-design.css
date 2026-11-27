@@ -228,6 +228,70 @@
 .lesson-design .reader-byline small { display: block; margin-top: 4px; color: var(--ld-muted); font-size: 12px; }
 .lesson-design .reader-time { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--ld-muted); font-size: 12px; }
 
+/* A compact chapter introduction with one divider into the reading content. */
+.workspace .lesson-design .lesson-breadcrumb {
+  max-width: 100%;
+  margin-top: 0;
+  font-family: var(--ld-font-sans);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.workspace .lesson-design .reader-heading {
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--ld-rule);
+}
+.workspace .lesson-design .reader-heading .reader-title {
+  max-width: 30ch;
+  margin: 0 0 16px;
+  font-family: var(--ld-font-sans);
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  text-wrap: pretty;
+}
+.workspace .lesson-design .reader-heading .reader-deck {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.workspace .lesson-design .reader-heading .reader-byline {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 12px;
+}
+.workspace .lesson-design .reader-heading .reader-author strong { font-weight: 500; }
+.workspace .lesson-design .reader-heading .reader-review { color: var(--ld-muted); }
+.workspace .lesson-design .reader-heading .reader-time {
+  margin-left: 0;
+  font-family: var(--ld-font-sans);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.workspace .lesson-design .reader-heading .lesson-jumps {
+  gap: 8px 20px;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.workspace .lesson-design .reader-heading .lesson-jumps a {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.workspace .lesson-design .reader-heading .lesson-jumps a:hover { text-decoration: underline; }
+
 /* Free-flowing document prose, ported from the Tensorium ws-document scale. */
 .lesson-design .reader-prose {
   max-width: none;

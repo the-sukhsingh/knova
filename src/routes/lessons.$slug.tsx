@@ -173,15 +173,17 @@ function LessonReader({ lesson, embedded = false }: { lesson: Lesson; embedded?:
 
       <div className="reader-layout">
         <article className="reader-article">
+          <header className="reader-heading">
           <h1 className="reader-title">{lesson.title}</h1>
           <p className="reader-deck">{lesson.summary}</p>
-          <div className="reader-byline"><span className="contributor-avatar avatar-blue" aria-hidden="true">{lesson.contributor.split(' ').map((name) => name[0]).join('')}</span><span className="reader-author">By <strong>{lesson.contributor}</strong><small>Reviewed by Commonroom editors</small></span><span className="reader-time"><Clock3 size={15} aria-hidden="true" /> {readingMinutes} min read</span></div>
+          <div className="reader-byline"><span className="reader-author">By <strong>{lesson.contributor}</strong></span><span className="reader-review">Reviewed by Commonroom editors</span><span className="reader-time"><Clock3 size={14} aria-hidden="true" /> {readingMinutes} min read</span></div>
 
           <nav className="lesson-jumps" aria-label="Lesson shortcuts">
             {lesson.sections.some((section) => section.kind === 'quiz') && <a href="#quick-check">Quick check</a>}
             {lesson.sources.length > 0 && <a href="#sources">Sources</a>}
             <a href="#propose">Suggest an edit</a>
           </nav>
+          </header>
 
           {fullChapter ? (
             <div className="ws-lesson">
