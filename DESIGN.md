@@ -1,33 +1,39 @@
-# Commonroom design system
+# Design System & Taste Guidelines (Fanout / Hallmark Standard)
 
-Commonroom is a library of short university lessons students can help improve. The visual reference is the supplied Mintlify design brief. Use its reading-first hierarchy and airy surfaces for Commonroom’s own content and workflows.
+<!-- Derived from user feedback and Fanout course reference screenshots -->
 
-## Foundations
+## 1. Core Visual Principles
+- **Quiet Chrome, Rich Content:** The navigation, sidebars, borders, and header must stay restrained and calm in tinted neutrals (graphite/zinc). Color and richness live exclusively in educational diagrams, interactive code runners, and formula illustrations.
+- **Free-Flowing Content:** Core explanations, text, and derivations flow freely on the clean reading page background without an enclosing card or box border, matching the Hallmark/Fanout reader standard.
+- **Off-White / Zinc-50 Interactive Widget Panels:** Isolated interactive diagrams, hardware decoders, and self-checks are framed in calm, light off-white panels (`bg-[#fafafa] dark:bg-[#18181b]/70 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 md:p-6`).
+- **No AI Slop:** Strictly NO neon glows, NO purple-to-blue gradients, NO shiny blobs, NO uppercase tracked small caps, NO decorative emoji headers. Everything is deliberate, calm, and purposeful.
+- **Nested Radii Hierarchy:** Outer container `rounded-2xl` (16px), inner cards/panels `rounded-xl` (12px), buttons/inputs `rounded-lg` (8px).
 
-| Role | Value |
-| --- | --- |
-| Canvas and cards | White `#ffffff` |
-| Headings and primary buttons | Near black `#0d0d0d` |
-| Body copy | Charcoal `#333333` |
-| Secondary text | Gray `#666666` |
-| Brand accent | Mint `#18e299` |
-| Mint surface | `#d4fae8` |
-| Links, small green labels, and focus outlines | Deep green `#087550` for contrast on white |
-| Surface borders | Black at 8% opacity |
-| Input borders | Black at 18% opacity |
+## 2. Typography
+- **Families:** Clean sans-serif for UI, interface headers, and explanations (`Geist Sans`, `Inter`, or system-ui). Monospace (`Geist Mono`, `JetBrains Mono`) for assembly mnemonics, hex memory addresses, opcodes, and register names.
+- **Weights:** 400 (regular body text), 500 (medium labels, table headers), 600 (chapter titles, section headings). Never 800 or 900 bold headings.
+- **Hierarchy:**
+  - Chapter Title: `text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mb-3`
+  - Subtitle: `text-base text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6`
+  - Section Heading: `text-xl font-semibold text-zinc-900 dark:text-zinc-100 mt-8 mb-4`
+  - Body Text: `text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300`
 
-Use Inter at 400 for reading, 500 for controls, and 600 for headings. Use Geist Mono at 12px for technical labels and experiment metadata. Start with a 64px hero heading, 40px section headings, 20px card titles, and 16px body text. Keep lesson prose around 68 characters per line with a line height of 1.7.
+## 3. Topbar & Navigation
+- **Header:** Quiet hairline border at bottom (`border-b border-zinc-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur`).
+- **Breadcrumbs:** `Course Name / Active Module / Active Chapter` with clean subtle divider `/`.
+- **User Profile Pill:** Top right pill showing `user@email · Plan` or user avatar with clean border.
+- **Presence Indicator:** Subtle pill at bottom right of viewport: `🟢 70 recently active`.
 
-Use an 8px spacing base. Keep the content width at 1200px with 32px desktop gutters and 24px mobile gutters. Give sections 64–96px of space on desktop and about 48px on mobile.
+## 4. Chapter Reader & Progress Ribbon
+- **Back Navigation:** `<- Course Name` with subtle left arrow.
+- **Action Bar:** `Download notes v` dropdown on top right.
+- **Step-by-Step Progress Ribbon:**
+  - "Step X of Y · Step Title" on left, "X of Y completed" on right.
+  - Discrete segmented pill indicators across the top of the chapter: `1 Title`, `2 Title`, `3 Title`, showing active progress.
+- **Bottom Navigation Bar:**
+  - Fixed or sticky footer with `<- Back`, `O Mark step complete`, `Next ->` (high-contrast primary pill button).
 
-## Components and pages
-
-- **Navigation** uses a sticky translucent white header, a simple wordmark, text links, and a pill sign-in button. Below 768px, switch to the mobile menu. Keep anchored headings clear of the sticky header.
-- **Home** opens with a soft mint wash that fades into white. Lead with “Browse lessons” and offer “How it works” as a secondary action. Pair the introduction with a deep green preview of a published lesson on desktop and stack them on smaller screens.
-- **Library** shows the lesson title, summary, subject, and reading time on white 16px cards. Use three columns on desktop, two on tablet, and one on phones. Keep filters and search together and announce changes to the result count.
-- **Reader** gives the article the main column. Place the edit invitation and any experiment details in a supporting rail. Sources, feedback, and the proposal form use the same white surfaces and mint highlights as the library.
-- **Learning flow** keeps library filters in the URL so readers can return to their results. Put shortcuts before the lesson and feedback after it. End with a choice to return or browse the same subject. Keep an edit draft in the current tab while the reader signs in.
-- **Editor desk and profile** use plain headings, readable form labels, and the same rounded panels and buttons.
-- **Buttons and badges** use a full-pill radius. Use near black for the main action, outlined white for secondary actions, and a mint tint for selected filters and statuses. Text areas and multi-line fields use an 8px radius.
-
-Use subtle borders for structure and a light layered shadow for interactive lesson cards. Keep gradients on the home hero, and use color elsewhere for selection, state, and focus. Give hover and selection different treatments so a preview of an action feels distinct from a choice the reader made. Keep keyboard focus visible and let cards and controls grow with their content.
+## 5. Technical Illustrations & Animated Simulators
+- **Minimalist Vector Aesthetics:** Thin 1.5px lines, clear geometric boxes with rounded corners, subtle muted neutral fills, and crisp monospace labels.
+- **Animated Dataflow:** Clear animated pulses traveling along bus paths showing Opcode Fetch, Memory Read/Write, and Register Transfers.
+- **Real-time Pedagogical Controls:** Every simulator must provide `Play`, `Pause`, `Step Forward`, `Step Back`, and `Reset` controls with an active step indicator explaining *what each phase is built for*.
