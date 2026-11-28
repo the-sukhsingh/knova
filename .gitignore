@@ -11,5 +11,10 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
-.agents/
 skills
+# Local agent skills stay untracked, except the Flagsmith skill this project ships.
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/flagsmith/
+.agents/skills/flagsmith/evals/
