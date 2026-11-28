@@ -1,67 +1,26 @@
-import {
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-} from "react";
-import { Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  Columns2,
-  ExternalLink,
-  Inbox,
-  Pause,
-  PencilLine,
-  Rows3,
-  Search,
-  ThumbsDown,
-  ThumbsUp,
-  X,
-} from "lucide-react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
 import type { AdminPatchRow } from "#/lib/content-edits.functions";
-import { DiffView, ImageDiff, type DiffMode } from "./diff-view";
-import {
-  STATUS_META,
-  StatusPill,
-  buttonClass,
-  chapterInfo,
-  formatDate,
-  timeAgo,
-  type PatchStatus,
-} from "./shared";
+import { cn } from "#/lib/utils";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "#/components/ui/select";
+import { PatchDetail } from "./patch-detail";
+import { STATUS_META, STATUS_ORDER, allowedDecisions, buttonClass, chapterInfo, formatDate, inputClass, timeAgo, type Decision, type PatchHandlers, type PatchStatus } from "./shared";
+export type { Decision, PatchHandlers } from "./shared";
 
-export type Decision = "trial" | "published" | "paused" | "rejected";
 
-type Props = {
-  patches: AdminPatchRow[];
-  busyIds: Set<string>;
-  onDecision: (patch: AdminPatchRow, decision: Decision, replacement: string) => Promise<void>;
-  onBulkDecision: (patches: AdminPatchRow[], decision: Decision) => Promise<void>;
-};
 
 type DatePreset = "any" | "24h" | "7d" | "30d" | "custom";
 type SortKey = "newest" | "oldest" | "votes" | "helpful";
 
-const STATUS_ORDER: PatchStatus[] = ["submitted", "trial", "published", "paused", "rejected"];
-const ROW_HEIGHT = 56;
 const DAY = 86_400_000;
+const PAGE_SIZES = [25, 50, 100];
+const LIST_WIDTH_KEY = "admin-list-width";
+const DEFAULT_LIST_WIDTH = 42;
 
-export const allowedDecisions = (status: PatchStatus): Decision[] =>
-  ({
-    submitted: ["trial", "published", "rejected"],
-    trial: ["published", "paused"],
-    published: ["paused"],
-    paused: ["trial", "published"],
-    rejected: [],
-  })[status] as Decision[];
 
-export function PatchesView({ patches, busyIds, onDecision, onBulkDecision }: Props) {
+
+export function PatchesView({ patches, ...handlers }: { patches: AdminPatchRow[] } & PatchHandlers) {
+  const { busyIds, onBulkDecision } = handlers;
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [status, setStatus] = useState<PatchStatus | "all">(() =>
@@ -75,11 +34,12 @@ export function PatchesView({ patches, busyIds, onDecision, onBulkDecision }: Pr
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [sort, setSort] = useState<SortKey>("newest");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(25);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [mobileDetail, setMobileDetail] = useState(false);
 
-  // Rows decorated once with chapter metadata so filtering stays cheap.
   const rows = useMemo(
     () =>
       patches.map((patch) => {
@@ -94,10 +54,7 @@ export function PatchesView({ patches, busyIds, onDecision, onBulkDecision }: Pr
     [patches],
   );
 
-  const subjects = useMemo(
-    () => [...new Set(rows.map((row) => row.info.subject))].sort(),
-    [rows],
-  );
+  const subjects = useMemo(() => [...new Set(rows.map((row) => row.info.subject))].sort(), [rows]);
   const chapters = useMemo(() => {
     const map = new Map<string, string>();
     rows
@@ -105,12 +62,9 @@ export function PatchesView({ patches, busyIds, onDecision, onBulkDecision }: Pr
       .forEach((row) => map.set(row.patch.lesson_slug, row.info.title));
     return [...map].sort((a, b) => a[1].localeCompare(b[1]));
   }, [rows, subject]);
-  const authors = useMemo(
-    () => [...new Set(rows.map((row) => row.patch.author_name))].sort(),
-    [rows],
-  );
+  const authors = useMemo(() => [...new Set(rows.map((row) => row.patch.author_name))].sort(), [rows]);
 
-  // Everything except the status filter, so status tabs can show live counts.
+  // Every filter except status, so the status tabs can show live counts.
   const baseFiltered = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
     const now = Date.now();
@@ -160,16 +114,22 @@ export function PatchesView({ patches, busyIds, onDecision, onBulkDecision }: Pr
     );
   }, [baseFiltered, status, sort]);
 
-  // Keep a valid selection as filters change.
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageRows = visible.slice(safePage * pageSize, safePage * pageSize + pageSize);
+
+  // Back to the first page whenever the result set changes shape.
+  useEffect(() => setPage(0), [deferredQuery, status, subject, chapter, author, kind, datePreset, from, to, sort, pageSize]);
+
+  // Keep a valid selection on the current page.
   useEffect(() => {
-    if (!visible.length) {
+    if (!pageRows.length) {
       if (selectedId !== null) setSelectedId(null);
     } else if (!visible.some((row) => row.patch.id === selectedId)) {
-      setSelectedId(visible[0].patch.id);
+      setSelectedId(pageRows[0].patch.id);
     }
-  }, [visible, selectedId]);
+  }, [pageRows, visible, selectedId]);
 
-  // Drop checked ids that are no longer visible.
   useEffect(() => {
     setChecked((prev) => {
       if (!prev.size) return prev;
@@ -179,15 +139,35 @@ export function PatchesView({ patches, busyIds, onDecision, onBulkDecision }: Pr
     });
   }, [visible]);
 
-  const selected = visible.find((row) => row.patch.id === selectedId) ?? null;
-  const selectedIndex = selected ? visible.indexOf(selected) : -1;
+  const selectedIndex = visible.findIndex((row) => row.patch.id === selectedId);
+  const selected = selectedIndex >= 0 ? visible[selectedIndex] : null;
+
+  const move = useCallback(
+    (delta: number) => {
+      if (!visible.length) return;
+      const next = Math.min(visible.length - 1, Math.max(0, selectedIndex + delta));
+      setSelectedId(visible[next].patch.id);
+      setPage(Math.floor(next / pageSize));
+    },
+    [visible, selectedIndex, pageSize],
+  );
+
+  // j / k move between patches; never animated, it's a keyboard action.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable], [role=listbox], [role=slider]") || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      if (event.key === "j") move(1);
+      else if (event.key === "k") move(-1);
+      else if (event.key === "Escape" && mobileDetail) setMobileDetail(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [move, mobileDetail]);
 
   const activeFilters =
-    Number(subject !== "all") +
-    Number(chapter !== "all") +
-    Number(author !== "all") +
-    Number(kind !== "all") +
-    Number(datePreset !== "any");
+    Number(subject !== "all") + Number(chapter !== "all") + Number(author !== "all") + Number(kind !== "all") + Number(datePreset !== "any");
 
   function clearFilters() {
     setSubject("all");
@@ -200,580 +180,492 @@ export function PatchesView({ patches, busyIds, onDecision, onBulkDecision }: Pr
     setQuery("");
   }
 
-  const move = useCallback(
-    (delta: number) => {
-      if (!visible.length) return;
-      const next = Math.min(visible.length - 1, Math.max(0, selectedIndex + delta));
-      setSelectedId(visible[next].patch.id);
-    },
-    [visible, selectedIndex],
-  );
-
-  // j / k / arrows navigate the list when focus isn't in a form field.
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement;
-      if (target.closest("input, textarea, select, [contenteditable]") || event.metaKey || event.ctrlKey || event.altKey)
-        return;
-      if (event.key === "j" || event.key === "ArrowDown") {
-        event.preventDefault();
-        move(1);
-      } else if (event.key === "k" || event.key === "ArrowUp") {
-        event.preventDefault();
-        move(-1);
-      } else if (event.key === "Escape" && mobileDetail) setMobileDetail(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [move, mobileDetail]);
-
   const checkedPatches = visible.filter((row) => checked.has(row.patch.id)).map((row) => row.patch);
-  const allChecked = visible.length > 0 && checkedPatches.length === visible.length;
+  const pageIds = pageRows.map((row) => row.patch.id);
+  const pageChecked = pageIds.length > 0 && pageIds.every((id) => checked.has(id));
   const bulkBusy = checkedPatches.some((patch) => busyIds.has(patch.id));
-  const bulkCount = (decision: Decision) =>
-    checkedPatches.filter((patch) => allowedDecisions(patch.status).includes(decision)).length;
+  const bulkCount = (decision: Decision) => checkedPatches.filter((patch) => allowedDecisions(patch.status).includes(decision)).length;
 
   async function runBulk(decision: Decision) {
     const targets = checkedPatches.filter((patch) => allowedDecisions(patch.status).includes(decision));
     if (!targets.length) return;
-    if (decision === "rejected" && !window.confirm(`Reject ${targets.length} patch${targets.length === 1 ? "" : "es"}?`))
-      return;
+    if (decision === "rejected" && !window.confirm(`Reject ${targets.length} patch${targets.length === 1 ? "" : "es"}?`)) return;
     await onBulkDecision(targets, decision);
     setChecked(new Set());
   }
 
+  const { containerRef, listRef, width, handleProps } = useResizableSplit();
+
   return (
-    <div className="flex min-h-0 flex-1">
-      {/* List pane */}
+    <div ref={containerRef} className="relative flex min-h-0 flex-1">
+      {/* List */}
       <section
         aria-label="Patches"
-        className={`min-w-0 flex-col border-r border-zinc-200 lg:flex lg:w-[46%] lg:min-w-[420px] lg:max-w-[720px] ${mobileDetail ? "hidden" : "flex w-full"}`}
+        ref={listRef}
+        style={{ "--list-w": `${width}%` } as CSSProperties}
+        className={cn("min-w-0 flex-col lg:flex lg:w-(--list-w) lg:shrink-0", mobileDetail ? "hidden" : "flex w-full")}
       >
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-zinc-200 px-4">
-          <h1 className="text-[13px] font-semibold text-zinc-900">Patches</h1>
-          <span className="text-[12px] tabular-nums text-zinc-400">{visible.length.toLocaleString()}</span>
-          <label className="relative ml-auto flex items-center">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-zinc-200/80 px-4">
+          <h1 className="text-[0.8125rem] font-semibold text-zinc-900">Patches</h1>
+          <span className="text-[0.8125rem] tabular-nums text-zinc-400">{visible.length.toLocaleString()}</span>
+          <label className="relative ml-auto flex min-w-0 items-center">
             <span className="sr-only">Search patches</span>
-            <Search size={13} className="pointer-events-none absolute left-2 text-zinc-400" aria-hidden="true" />
+            <Search size={14} strokeWidth={1.75} className="pointer-events-none absolute left-3 text-zinc-400" aria-hidden="true" />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search text, author, chapter…"
-              className="h-7 w-56 rounded-md border border-zinc-200 bg-white pl-7 pr-2 text-[12.5px] text-zinc-800 placeholder:text-zinc-400 outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5"
+              placeholder="Search"
+              className={cn(inputClass, "w-44 pl-8 focus:w-60 [transition-property:width,border-color,box-shadow] xl:w-52")}
             />
           </label>
         </div>
 
-        {/* Status tabs */}
-        <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-zinc-200 px-3 py-1.5" role="tablist" aria-label="Filter by status">
-          {(["all", ...STATUS_ORDER] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={status === key}
-              onClick={() => setStatus(key)}
-              className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12px] transition ${
-                status === key ? "bg-zinc-100 font-medium text-zinc-900" : "text-zinc-500 hover:text-zinc-900"
-              }`}
-            >
-              {key !== "all" && <span className={`h-1.5 w-1.5 rounded-full ${STATUS_META[key].dot}`} aria-hidden="true" />}
-              {key === "all" ? "All" : STATUS_META[key].label}
-              <span className="tabular-nums text-zinc-400">{counts[key] ?? 0}</span>
-            </button>
-          ))}
-        </div>
+        <div className="shrink-0 space-y-2.5 border-b border-zinc-200/80 px-4 py-3">
+          <div role="tablist" aria-label="Filter by status" className="-mx-1 flex items-center gap-0.5 overflow-x-auto px-1 [scrollbar-width:none]">
+            {(["all", ...STATUS_ORDER] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={status === key}
+                onClick={() => setStatus(key)}
+                className={cn(
+                  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] transition-[background-color,color] duration-150 ease-out",
+                  status === key ? "bg-zinc-900 text-white" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900",
+                )}
+              >
+                {key === "all" ? "All" : STATUS_META[key].label}
+                <span className={cn("tabular-nums", status === key ? "text-white/60" : "text-zinc-400")}>{counts[key] ?? 0}</span>
+              </button>
+            ))}
+          </div>
 
-        {/* Filters */}
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-zinc-200 px-3 py-2">
-          <FilterSelect label="Subject" value={subject} onChange={(value) => { setSubject(value); setChapter("all"); }}>
-            <option value="all">All subjects</option>
-            {subjects.map((item) => <option key={item} value={item}>{item}</option>)}
-          </FilterSelect>
-          <FilterSelect label="Chapter" value={chapter} onChange={setChapter}>
-            <option value="all">All chapters</option>
-            {chapters.map(([slug, title]) => <option key={slug} value={slug}>{title}</option>)}
-          </FilterSelect>
-          <FilterSelect label="Date" value={datePreset} onChange={(value) => setDatePreset(value as DatePreset)}>
-            <option value="any">Any time</option>
-            <option value="24h">Last 24 hours</option>
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="custom">Custom range…</option>
-          </FilterSelect>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <FilterSelect label="Subject" value={subject} onChange={(value) => { setSubject(value); setChapter("all"); }} allLabel="Subject" options={subjects.map((s) => [s, s])} />
+            <FilterSelect label="Chapter" value={chapter} onChange={setChapter} allLabel="Chapter" options={chapters} />
+            <FilterSelect
+              label="Date"
+              value={datePreset}
+              onChange={(value) => setDatePreset(value as DatePreset)}
+              allValue="any"
+              allLabel="Date"
+              options={[["24h", "Last 24 hours"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["custom", "Custom range"]]}
+            />
+            <FilterSelect label="Author" value={author} onChange={setAuthor} allLabel="Author" options={authors.map((a) => [a, a])} />
+            <FilterSelect label="Type" value={kind} onChange={setKind} allLabel="Type" options={[["paragraph", "Text"], ["illustration", "Illustration"]]} />
+            {activeFilters > 0 && (
+              <button type="button" onClick={clearFilters} className={cn(buttonClass.ghost, "h-7 px-2.5 text-zinc-500")}>
+                <X size={13} strokeWidth={1.75} aria-hidden="true" /> Clear
+              </button>
+            )}
+            <div className="ml-auto">
+              <Select value={sort} onValueChange={(value) => setSort(value as SortKey)}>
+                <SelectTrigger size="sm" aria-label="Sort" className="border-transparent bg-transparent px-2.5 text-zinc-500 shadow-none hover:border-transparent hover:bg-zinc-100">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="newest">Newest first</SelectItem>
+                  <SelectItem value="oldest">Oldest first</SelectItem>
+                  <SelectItem value="votes">Most votes</SelectItem>
+                  <SelectItem value="helpful">Most helpful</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           {datePreset === "custom" && (
-            <span className="flex items-center gap-1 text-[12px] text-zinc-500">
-              <input aria-label="From date" type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className="h-6 rounded-md border border-zinc-200 px-1.5 text-[12px] text-zinc-700" />
-              –
-              <input aria-label="To date" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="h-6 rounded-md border border-zinc-200 px-1.5 text-[12px] text-zinc-700" />
-            </span>
+            <div className="flex items-center gap-2 text-[0.8125rem] text-zinc-500">
+              <input aria-label="From date" type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className={cn(inputClass, "h-7 px-3")} />
+              <span aria-hidden="true">–</span>
+              <input aria-label="To date" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className={cn(inputClass, "h-7 px-3")} />
+            </div>
           )}
-          <FilterSelect label="Author" value={author} onChange={setAuthor}>
-            <option value="all">All authors</option>
-            {authors.map((item) => <option key={item} value={item}>{item}</option>)}
-          </FilterSelect>
-          <FilterSelect label="Type" value={kind} onChange={setKind}>
-            <option value="all">All types</option>
-            <option value="paragraph">Text</option>
-            <option value="illustration">Illustration</option>
-          </FilterSelect>
-          {activeFilters > 0 && (
-            <button type="button" onClick={clearFilters} className="h-6 rounded-md px-1.5 text-[12px] text-zinc-500 hover:text-zinc-900">
-              Clear
-            </button>
-          )}
-          <span className="ml-auto">
-            <FilterSelect label="Sort" value={sort} onChange={(value) => setSort(value as SortKey)}>
-              <option value="newest">Newest</option>
-              <option value="oldest">Oldest</option>
-              <option value="votes">Most votes</option>
-              <option value="helpful">Most helpful</option>
-            </FilterSelect>
-          </span>
         </div>
 
-        {/* Column header / bulk bar */}
-        <div className="flex h-8 shrink-0 items-center gap-3 border-b border-zinc-200 bg-zinc-50/60 px-4 text-[11.5px] text-zinc-500">
-          <input
-            type="checkbox"
-            aria-label="Select all visible patches"
-            checked={allChecked}
-            ref={(el) => { if (el) el.indeterminate = checkedPatches.length > 0 && !allChecked; }}
-            onChange={() => setChecked(allChecked ? new Set() : new Set(visible.map((row) => row.patch.id)))}
-            className="h-3.5 w-3.5 rounded border-zinc-300 accent-zinc-900"
+        {/* Selection bar */}
+        <div className="flex h-10 shrink-0 items-center gap-3 border-b border-zinc-100 px-4">
+          <Checkbox
+            label="Select all patches on this page"
+            checked={pageChecked}
+            indeterminate={!pageChecked && pageIds.some((id) => checked.has(id))}
+            onChange={() =>
+              setChecked((prev) => {
+                const next = new Set(prev);
+                pageIds.forEach((id) => (pageChecked ? next.delete(id) : next.add(id)));
+                return next;
+              })
+            }
           />
           {checkedPatches.length > 0 ? (
-            <div className="flex flex-1 items-center gap-1">
-              <span className="mr-1 font-medium text-zinc-800">{checkedPatches.length} selected</span>
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+              <span className="mr-1.5 shrink-0 text-[0.8125rem] font-medium tabular-nums text-zinc-900">{checkedPatches.length} selected</span>
               <BulkButton disabled={bulkBusy} count={bulkCount("trial")} onClick={() => void runBulk("trial")}>Start trial</BulkButton>
               <BulkButton disabled={bulkBusy} count={bulkCount("published")} onClick={() => void runBulk("published")}>Publish</BulkButton>
               <BulkButton disabled={bulkBusy} count={bulkCount("paused")} onClick={() => void runBulk("paused")}>Pause</BulkButton>
-              <BulkButton disabled={bulkBusy} count={bulkCount("rejected")} onClick={() => void runBulk("rejected")}>Reject</BulkButton>
-              <button type="button" onClick={() => setChecked(new Set())} className="ml-auto text-zinc-500 hover:text-zinc-900">Clear</button>
+              <BulkButton disabled={bulkBusy} count={bulkCount("rejected")} onClick={() => void runBulk("rejected")} danger>Reject</BulkButton>
+              <button type="button" onClick={() => setChecked(new Set())} className="ml-auto shrink-0 text-[0.8125rem] text-zinc-500 hover:text-zinc-900">Deselect</button>
             </div>
           ) : (
-            <>
-              <span className="flex-1">Patch</span>
-              <span className="hidden w-28 xl:block">Author</span>
-              <span className="w-14 text-right">Votes</span>
-              <span className="w-16 text-right">Created</span>
-            </>
+            <span className="text-[0.75rem] text-zinc-400">
+              {visible.length ? `Showing ${(safePage * pageSize + 1).toLocaleString()}–${Math.min(visible.length, (safePage + 1) * pageSize).toLocaleString()}` : "No results"}
+            </span>
           )}
         </div>
 
-        <VirtualList
-          rows={visible}
-          selectedId={selectedId}
-          selectedIndex={selectedIndex}
-          checked={checked}
-          onSelect={(id) => { setSelectedId(id); setMobileDetail(true); }}
-          onToggle={(id) =>
-            setChecked((prev) => {
-              const next = new Set(prev);
-              if (next.has(id)) next.delete(id);
-              else next.add(id);
-              return next;
-            })
-          }
-          onMove={move}
-          empty={
-            <EmptyState
-              title={patches.length ? "No patches match" : "No patches yet"}
-              body={
-                patches.length
-                  ? "Try a different status, filter or search."
-                  : "Readers submit patches from any chapter using Edit components in the header."
-              }
-              action={patches.length && (activeFilters || query) ? <button type="button" className={buttonClass.secondary} onClick={clearFilters}>Clear filters</button> : null}
-            />
-          }
+        {pageRows.length ? (
+          <ul aria-label="Patch list" className="min-h-0 flex-1 space-y-px overflow-y-auto overscroll-contain px-2 py-1.5">
+            {pageRows.map(({ patch, info }) => (
+              <PatchRow
+                key={patch.id}
+                patch={patch}
+                title={info.title}
+                subject={info.subject}
+                active={patch.id === selectedId}
+                checked={checked.has(patch.id)}
+                busy={busyIds.has(patch.id)}
+                onSelect={() => { setSelectedId(patch.id); setMobileDetail(true); }}
+                onToggle={() =>
+                  setChecked((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(patch.id)) next.delete(patch.id);
+                    else next.add(patch.id);
+                    return next;
+                  })
+                }
+              />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title={patches.length ? "No patches match" : "No patches yet"}
+            body={patches.length ? "Try another status, filter or search." : "Readers submit patches from any chapter with Edit components in the header."}
+            action={patches.length && (activeFilters || query) ? <button type="button" className={buttonClass.secondary} onClick={clearFilters}>Clear filters</button> : null}
+          />
+        )}
+
+        <Pagination
+          page={safePage}
+          pageCount={pageCount}
+          pageSize={pageSize}
+          total={visible.length}
+          onPage={(next) => {
+            setPage(next);
+            const first = visible[next * pageSize];
+            if (first) setSelectedId(first.patch.id);
+          }}
+          onPageSize={setPageSize}
         />
       </section>
 
-      {/* Detail pane */}
-      <section aria-label="Patch details" className={`min-w-0 flex-1 flex-col bg-white lg:flex ${mobileDetail ? "flex" : "hidden"}`}>
+      <div {...handleProps} />
+
+      {/* Detail */}
+      <section aria-label="Patch details" className={cn("@container min-w-0 flex-1 flex-col bg-white lg:flex", mobileDetail ? "flex" : "hidden")}>
         {selected ? (
           <PatchDetail
             key={selected.patch.id}
             patch={selected.patch}
             info={selected.info}
-            busy={busyIds.has(selected.patch.id)}
             position={`${selectedIndex + 1} of ${visible.length.toLocaleString()}`}
             onBack={() => setMobileDetail(false)}
             onPrev={selectedIndex > 0 ? () => move(-1) : undefined}
             onNext={selectedIndex < visible.length - 1 ? () => move(1) : undefined}
-            onDecision={onDecision}
+            {...handlers}
           />
         ) : (
-          <EmptyState title="No patch selected" body="Select a patch to review its changes." />
+          <EmptyState title="Nothing selected" body="Pick a patch from the list to review it." />
         )}
       </section>
     </div>
   );
 }
 
-type Row = { patch: AdminPatchRow; info: ReturnType<typeof chapterInfo>; time: number };
+/** Draggable divider between list and detail. Width persists per browser. */
+function useResizableSplit() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  const live = useRef(DEFAULT_LIST_WIDTH);
+  const [width, setWidth] = useState(DEFAULT_LIST_WIDTH);
+  const [dragging, setDragging] = useState(false);
 
-function VirtualList({
-  rows,
-  selectedId,
-  selectedIndex,
+  useEffect(() => {
+    const saved = Number(window.localStorage.getItem(LIST_WIDTH_KEY));
+    if (saved >= 20 && saved <= 75) {
+      live.current = saved;
+      setWidth(saved);
+    }
+  }, []);
+
+  const clamp = (value: number) => {
+    const total = containerRef.current?.clientWidth ?? 1200;
+    const min = (340 / total) * 100;
+    const max = 100 - (380 / total) * 100;
+    return Math.min(Math.max(value, min), Math.max(min, max));
+  };
+  const commit = (value: number) => {
+    const next = clamp(value);
+    live.current = next;
+    if (listRef.current) listRef.current.style.width = "";
+    setWidth(next);
+    try {
+      window.localStorage.setItem(LIST_WIDTH_KEY, next.toFixed(2));
+    } catch {}
+  };
+
+  const handleProps = {
+    role: "separator",
+    "aria-orientation": "vertical" as const,
+    "aria-label": "Resize patch list",
+    "aria-valuenow": Math.round(width),
+    "aria-valuemin": 20,
+    "aria-valuemax": 75,
+    tabIndex: 0,
+    title: "Drag to resize, double-click to reset",
+    "data-dragging": dragging || undefined,
+    className:
+      "group relative z-10 hidden w-px shrink-0 cursor-col-resize touch-none bg-zinc-200/80 outline-none lg:block before:absolute before:inset-y-0 before:-left-1 before:-right-1 before:content-[''] after:absolute after:inset-y-0 after:left-1/2 after:w-[3px] after:-translate-x-1/2 after:rounded-full after:bg-zinc-900/0 after:transition-colors after:duration-150 hover:after:bg-zinc-900/15 focus-visible:after:bg-zinc-900/30 data-[dragging]:after:bg-zinc-900/30",
+    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDragging(true);
+      document.body.style.userSelect = "none";
+      document.body.style.cursor = "col-resize";
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!dragging || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      // Write straight to the element while dragging; React state updates once on release.
+      live.current = clamp(((event.clientX - rect.left) / rect.width) * 100);
+      if (listRef.current) listRef.current.style.width = `${live.current}%`;
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!dragging) return;
+      event.currentTarget.releasePointerCapture(event.pointerId);
+      setDragging(false);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+      commit(live.current);
+    },
+    onDoubleClick: () => commit(DEFAULT_LIST_WIDTH),
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === "ArrowLeft") commit(width - 2);
+      else if (event.key === "ArrowRight") commit(width + 2);
+      else return;
+      event.preventDefault();
+    },
+  };
+
+  return { containerRef, listRef, width, handleProps };
+}
+
+function PatchRow({
+  patch,
+  title,
+  subject,
+  active,
   checked,
+  busy,
   onSelect,
   onToggle,
-  onMove,
-  empty,
-}: {
-  rows: Row[];
-  selectedId: string | null;
-  selectedIndex: number;
-  checked: Set<string>;
-  onSelect: (id: string) => void;
-  onToggle: (id: string) => void;
-  onMove: (delta: number) => void;
-  empty: ReactNode;
-}) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [height, setHeight] = useState(800);
-
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => setHeight(el.clientHeight));
-    observer.observe(el);
-    setHeight(el.clientHeight);
-    return () => observer.disconnect();
-  }, []);
-
-  // Keep the selected row in view when navigating with the keyboard.
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el || selectedIndex < 0) return;
-    const top = selectedIndex * ROW_HEIGHT;
-    if (top < el.scrollTop) el.scrollTop = top;
-    else if (top + ROW_HEIGHT > el.scrollTop + el.clientHeight)
-      el.scrollTop = top + ROW_HEIGHT - el.clientHeight;
-  }, [selectedIndex]);
-
-  const overscan = 8;
-  const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - overscan);
-  const last = Math.min(rows.length, Math.ceil((scrollTop + height) / ROW_HEIGHT) + overscan);
-
-  function onKeyDown(event: ReactKeyboardEvent) {
-    if (event.key === "Enter" && selectedId) onSelect(selectedId);
-    else if (event.key === " " && selectedId && !(event.target as HTMLElement).matches("input")) {
-      event.preventDefault();
-      onToggle(selectedId);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      onMove(-rows.length);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      onMove(rows.length);
-    }
-  }
-
-  if (!rows.length) return <div className="flex flex-1 items-center justify-center">{empty}</div>;
-
-  return (
-    <div
-      ref={scroller}
-      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-      onKeyDown={onKeyDown}
-      className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
-      role="listbox"
-      aria-label="Patch list"
-      aria-activedescendant={selectedId ? `patch-row-${selectedId}` : undefined}
-      tabIndex={0}
-    >
-      <div style={{ height: rows.length * ROW_HEIGHT }} className="relative">
-        {rows.slice(first, last).map((row, offset) => {
-          const index = first + offset;
-          const { patch, info } = row;
-          const active = patch.id === selectedId;
-          const votes = patch.positive + patch.negative;
-          return (
-            <div
-              key={patch.id}
-              id={`patch-row-${patch.id}`}
-              role="option"
-              aria-selected={active}
-              onClick={() => onSelect(patch.id)}
-              style={{ transform: `translateY(${index * ROW_HEIGHT}px)`, height: ROW_HEIGHT }}
-              className={`absolute inset-x-0 top-0 flex cursor-default items-center gap-3 border-b border-zinc-100 px-4 text-[12.5px] ${
-                active ? "bg-zinc-100/80" : "hover:bg-zinc-50"
-              }`}
-            >
-              {active && <span className="absolute inset-y-0 left-0 w-0.5 bg-zinc-900" aria-hidden="true" />}
-              <input
-                type="checkbox"
-                aria-label={`Select patch on ${info.title}`}
-                checked={checked.has(patch.id)}
-                onClick={(event) => event.stopPropagation()}
-                onChange={() => onToggle(patch.id)}
-                className="h-3.5 w-3.5 shrink-0 rounded border-zinc-300 accent-zinc-900"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_META[patch.status].dot}`} title={STATUS_META[patch.status].label} />
-                  <span className="truncate font-medium text-zinc-900">{info.title}</span>
-                  <span className="hidden shrink-0 truncate text-[11.5px] text-zinc-400 sm:inline">{info.subject}</span>
-                </div>
-                <p className="mt-0.5 truncate pl-3.5 text-[12px] text-zinc-500">
-                  {patch.kind === "illustration" ? "Illustration replaced" : patch.replacement}
-                </p>
-              </div>
-              <span className="hidden w-28 shrink-0 truncate text-zinc-600 xl:block">{patch.author_name}</span>
-              <span className="w-14 shrink-0 text-right tabular-nums text-zinc-500">
-                {votes ? `${Math.round((patch.positive / votes) * 100)}%` : "—"}
-                <span className="block text-[11px] text-zinc-400">{votes} vote{votes === 1 ? "" : "s"}</span>
-              </span>
-              <time suppressHydrationWarning dateTime={patch.created_at} title={formatDate(patch.created_at)} className="w-16 shrink-0 text-right text-[12px] text-zinc-500">
-                {timeAgo(patch.created_at)}
-              </time>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function PatchDetail({
-  patch,
-  info,
-  busy,
-  position,
-  onBack,
-  onPrev,
-  onNext,
-  onDecision,
 }: {
   patch: AdminPatchRow;
-  info: ReturnType<typeof chapterInfo>;
+  title: string;
+  subject: string;
+  active: boolean;
+  checked: boolean;
   busy: boolean;
-  position: string;
-  onBack: () => void;
-  onPrev?: () => void;
-  onNext?: () => void;
-  onDecision: Props["onDecision"];
+  onSelect: () => void;
+  onToggle: () => void;
 }) {
-  const [mode, setMode] = useState<DiffMode>("split");
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem("admin-diff-mode") === "unified") setMode("unified");
-    } catch {}
-  }, []);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(patch.replacement);
-  const canEdit = patch.status === "submitted" && patch.kind === "paragraph";
-  const replacement = canEdit ? draft : patch.replacement;
-  const allowed = allowedDecisions(patch.status);
   const votes = patch.positive + patch.negative;
-  const helpful = votes ? Math.round((patch.positive / votes) * 100) : null;
-
-  function changeMode(next: DiffMode) {
-    setMode(next);
-    try {
-      window.localStorage.setItem("admin-diff-mode", next);
-    } catch {}
-  }
-
-  function decide(decision: Decision) {
-    if (decision === "rejected" && !window.confirm("Reject this patch?")) return;
-    void onDecision(patch, decision, replacement);
-  }
-
+  const rowRef = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (active) rowRef.current?.scrollIntoView({ block: "nearest" });
+  }, [active]);
   return (
-    <>
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-zinc-200 px-4">
-        <button type="button" onClick={onBack} className={`${buttonClass.ghost} lg:hidden`} aria-label="Back to list">
-          <ArrowLeft size={14} />
-        </button>
-        <span className="text-[12px] tabular-nums text-zinc-400">{position}</span>
-        <div className="flex items-center">
-          <button type="button" disabled={!onPrev} onClick={onPrev} className={buttonClass.ghost} aria-label="Previous patch" title="Previous (k)">
-            <ChevronDown size={14} className="rotate-180" />
-          </button>
-          <button type="button" disabled={!onNext} onClick={onNext} className={buttonClass.ghost} aria-label="Next patch" title="Next (j)">
-            <ChevronDown size={14} />
-          </button>
-        </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          {allowed.includes("rejected") && (
-            <button type="button" disabled={busy} onClick={() => decide("rejected")} className={buttonClass.danger}>
-              <X size={13} aria-hidden="true" /> Reject
-            </button>
-          )}
-          {allowed.includes("paused") && (
-            <button type="button" disabled={busy} onClick={() => decide("paused")} className={buttonClass.secondary}>
-              <Pause size={13} aria-hidden="true" /> Pause
-            </button>
-          )}
-          {allowed.includes("published") && (
-            <button type="button" disabled={busy} onClick={() => decide("published")} className={buttonClass.secondary}>
-              Publish to 100%
-            </button>
-          )}
-          {allowed.includes("trial") && (
-            <button type="button" disabled={busy} onClick={() => decide("trial")} className={buttonClass.primary}>
-              <Check size={13} aria-hidden="true" /> {patch.status === "paused" ? "Resume trial" : "Start trial"}
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl space-y-6 px-6 py-5">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[12px] text-zinc-500">
-              <span>{info.subject}</span>
-              {info.section && (<><span aria-hidden="true">/</span><span className="truncate">{info.section}</span></>)}
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">{info.title}</h2>
-              <StatusPill status={patch.status} />
-              {busy && <span className="text-[12px] text-zinc-400">Saving…</span>}
-            </div>
-          </div>
-
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-lg border border-zinc-200 px-4 py-3 text-[12.5px] sm:grid-cols-3 xl:grid-cols-4">
-            <Meta label="Author">{patch.author_name}</Meta>
-            <Meta label="Submitted">
-              <time suppressHydrationWarning dateTime={patch.created_at}>{formatDate(patch.created_at)}</time>
-            </Meta>
-            <Meta label="Reviewed">{formatDate(patch.reviewed_at)}</Meta>
-            <Meta label="Type">{patch.kind === "illustration" ? "Illustration" : "Text"}</Meta>
-            <Meta label="Feedback">
-              <span className="inline-flex items-center gap-2 tabular-nums">
-                <span className="inline-flex items-center gap-1"><ThumbsUp size={12} className="text-zinc-400" aria-label="Helpful" />{patch.positive}</span>
-                <span className="inline-flex items-center gap-1"><ThumbsDown size={12} className="text-zinc-400" aria-label="Not helpful" />{patch.negative}</span>
-                {helpful !== null && <span className="text-zinc-500">{helpful}%</span>}
-              </span>
-            </Meta>
-            <Meta label="Audience">
-              <span className="flex items-center gap-2">
-                <span className="h-1 w-16 overflow-hidden rounded-full bg-zinc-100">
-                  <span className="block h-full rounded-full bg-zinc-900" style={{ width: `${patch.audience}%` }} />
-                </span>
-                <span className="tabular-nums">{patch.audience}%</span>
-              </span>
-            </Meta>
-            <Meta label="Block"><code className="font-mono text-[11.5px] text-zinc-600">{patch.block_key}</code></Meta>
-            <Meta label="Base version"><code className="font-mono text-[11.5px] text-zinc-600" title={patch.base_version}>{patch.base_version.slice(0, 12) || "—"}</code></Meta>
-          </dl>
-
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-2">
-              <h3 className="text-[12.5px] font-medium text-zinc-900">Changes</h3>
-              {canEdit && draft !== patch.replacement && (
-                <span className="text-[11.5px] text-amber-700">Edited by you</span>
-              )}
-              <div className="ml-auto flex items-center gap-1.5">
-                {canEdit && (
-                  <button type="button" onClick={() => setEditing((value) => !value)} className={buttonClass.ghost} aria-pressed={editing}>
-                    <PencilLine size={13} aria-hidden="true" /> {editing ? "Done" : "Edit replacement"}
-                  </button>
-                )}
-                <Link to="/lessons/$slug" params={{ slug: patch.lesson_slug }} target="_blank" className={buttonClass.ghost}>
-                  <ExternalLink size={13} aria-hidden="true" /> Open chapter
-                </Link>
-                {patch.kind === "paragraph" && (
-                  <div className="flex rounded-md border border-zinc-200 p-0.5" role="group" aria-label="Diff layout">
-                    <SegButton active={mode === "split"} onClick={() => changeMode("split")} label="Split"><Columns2 size={13} /></SegButton>
-                    <SegButton active={mode === "unified"} onClick={() => changeMode("unified")} label="Unified"><Rows3 size={13} /></SegButton>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {editing && canEdit && (
-              <div className="space-y-1.5">
-                <label htmlFor="patch-draft" className="text-[12px] text-zinc-500">Replacement text. The diff updates as you type.</label>
-                <textarea
-                  id="patch-draft"
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  rows={6}
-                  maxLength={20000}
-                  className="w-full resize-y rounded-lg border border-zinc-200 p-3 text-[13px] leading-6 text-zinc-800 outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5"
-                />
-                {draft !== patch.replacement && (
-                  <button type="button" onClick={() => setDraft(patch.replacement)} className="text-[12px] text-zinc-500 hover:text-zinc-900">
-                    Reset to submitted text
-                  </button>
-                )}
-              </div>
-            )}
-
-            {patch.kind === "illustration" ? (
-              <ImageDiff before={patch.original} after={replacement} />
-            ) : (
-              <DiffView before={patch.original} after={replacement} mode={mode} fileLabel={`${patch.lesson_slug} · ${patch.block_key}`} />
-            )}
-          </div>
-
-          <p className="pb-4 text-[11.5px] text-zinc-400">
-            Patch <code className="font-mono">{patch.id}</code> · Use <kbd className="rounded border border-zinc-200 px-1 font-mono">j</kbd> / <kbd className="rounded border border-zinc-200 px-1 font-mono">k</kbd> to move between patches.
-          </p>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function Meta({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[11.5px] text-zinc-500">{label}</dt>
-      <dd className="mt-0.5 truncate text-zinc-900">{children}</dd>
-    </div>
-  );
-}
-
-function SegButton({ active, onClick, label, children }: { active: boolean; onClick: () => void; label: string; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      title={label}
-      className={`inline-flex h-6 items-center gap-1 rounded px-1.5 text-[12px] transition ${active ? "bg-zinc-100 text-zinc-900" : "text-zinc-500 hover:text-zinc-900"}`}
+    <li
+      ref={rowRef}
+      className={cn(
+        "group relative flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition-colors duration-100",
+        active ? "bg-zinc-100" : "hover:bg-zinc-50",
+        busy && "opacity-60",
+      )}
     >
-      {children}
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  );
-}
-
-function FilterSelect({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
-  const active = value !== "all" && value !== "any" && label !== "Sort";
-  return (
-    <label className="relative inline-flex items-center">
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={`h-6 max-w-44 appearance-none truncate rounded-md border pl-2 pr-6 text-[12px] outline-none transition focus-visible:ring-2 focus-visible:ring-zinc-900/10 ${
-          active ? "border-zinc-300 bg-zinc-100 text-zinc-900" : "border-zinc-200 bg-white text-zinc-600 hover:text-zinc-900"
-        }`}
+      <span className={cn("pt-px transition-opacity duration-100", checked || active ? "opacity-100" : "opacity-40 group-hover:opacity-100")}>
+        <Checkbox label={`Select patch on ${title}`} checked={checked} onChange={onToggle} />
+      </span>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={active ? "true" : undefined}
+        className="flex min-w-0 flex-1 flex-col gap-1 text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-zinc-900/15"
       >
-        {children}
-      </select>
-      <ChevronDown size={12} className="pointer-events-none absolute right-1.5 text-zinc-400" aria-hidden="true" />
-    </label>
+        <span className="flex w-full items-center gap-2">
+          <span className={cn("size-1.5 shrink-0 rounded-full", STATUS_META[patch.status].dot)} aria-hidden="true" />
+          <span className="sr-only">{STATUS_META[patch.status].label}:</span>
+          <span className="truncate text-[0.8125rem] font-medium text-zinc-900">{title}</span>
+          <time
+            suppressHydrationWarning
+            dateTime={patch.created_at}
+            title={formatDate(patch.created_at)}
+            className="ml-auto shrink-0 text-[0.75rem] tabular-nums text-zinc-400"
+          >
+            {timeAgo(patch.created_at)}
+          </time>
+        </span>
+        <span className="truncate pl-3.5 text-[0.8125rem] leading-[1.4] text-zinc-500">
+          {patch.kind === "illustration" ? "Illustration replaced" : patch.replacement}
+        </span>
+        <span className="flex items-center gap-1.5 pl-3.5 text-[0.75rem] text-zinc-400">
+          <span className="truncate">{subject}</span>
+          <span aria-hidden="true">·</span>
+          <span className="truncate">{patch.author_name}</span>
+          {votes > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0 tabular-nums">{Math.round((patch.positive / votes) * 100)}% helpful</span>
+            </>
+          )}
+          {patch.status === "trial" && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0 tabular-nums">{patch.audience}% audience</span>
+            </>
+          )}
+        </span>
+      </button>
+    </li>
   );
 }
 
-function BulkButton({ count, disabled, onClick, children }: { count: number; disabled: boolean; onClick: () => void; children: ReactNode }) {
+function Pagination({
+  page,
+  pageCount,
+  pageSize,
+  total,
+  onPage,
+  onPageSize,
+}: {
+  page: number;
+  pageCount: number;
+  pageSize: number;
+  total: number;
+  onPage: (page: number) => void;
+  onPageSize: (size: number) => void;
+}) {
+  // Compact page list: first, last, current ±1, with gaps.
+  const pages: Array<number | "gap"> = [];
+  for (let i = 0; i < pageCount; i++) {
+    if (i === 0 || i === pageCount - 1 || Math.abs(i - page) <= 1) pages.push(i);
+    else if (pages[pages.length - 1] !== "gap") pages.push("gap");
+  }
+  return (
+    <nav aria-label="Pagination" className="flex h-12 shrink-0 items-center gap-2 border-t border-zinc-200/80 px-3">
+      <Select value={String(pageSize)} onValueChange={(value) => onPageSize(Number(value))}>
+        <SelectTrigger size="sm" aria-label="Rows per page" className="text-zinc-600">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent side="top">
+          {PAGE_SIZES.map((size) => (
+            <SelectItem key={size} value={String(size)}>{size} per page</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <span className="hidden text-[0.75rem] tabular-nums text-zinc-400 sm:inline">{total.toLocaleString()} total</span>
+      <div className="ml-auto flex items-center gap-0.5">
+        <button type="button" className={cn(buttonClass.icon, "size-7")} disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page">
+          <ChevronLeft size={15} strokeWidth={1.75} />
+        </button>
+        {pages.map((item, index) =>
+          item === "gap" ? (
+            <span key={`gap-${index}`} className="w-5 text-center text-[0.75rem] text-zinc-400" aria-hidden="true">…</span>
+          ) : (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onPage(item)}
+              aria-current={item === page ? "page" : undefined}
+              aria-label={`Page ${item + 1}`}
+              className={cn(
+                "inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[0.75rem] tabular-nums transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
+                item === page ? "bg-zinc-900 font-medium text-white" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900",
+              )}
+            >
+              {item + 1}
+            </button>
+          ),
+        )}
+        <button type="button" className={cn(buttonClass.icon, "size-7")} disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)} aria-label="Next page">
+          <ChevronRight size={15} strokeWidth={1.75} />
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+  allLabel,
+  allValue = "all",
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<[string, string]>;
+  allLabel: string;
+  allValue?: string;
+}) {
+  const active = value !== allValue;
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger
+        size="sm"
+        aria-label={label}
+        className={cn("max-w-48", active && "border-zinc-900/15 bg-zinc-100 text-zinc-900")}
+      >
+        {active ? (
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="text-zinc-500">{label}:</span>
+            <span className="truncate"><SelectValue /></span>
+          </span>
+        ) : (
+          <SelectValue />
+        )}
+      </SelectTrigger>
+      <SelectContent className="max-w-80">
+        <SelectItem value={allValue}>{active ? `Any ${label.toLowerCase()}` : allLabel}</SelectItem>
+        {options.length > 0 && <SelectSeparator />}
+        {options.map(([optionValue, optionLabel]) => (
+          <SelectItem key={optionValue} value={optionValue}>{optionLabel}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function Checkbox({ label, checked, indeterminate, onChange }: { label: string; checked: boolean; indeterminate?: boolean; onChange: () => void }) {
+  return (
+    <input
+      type="checkbox"
+      aria-label={label}
+      checked={checked}
+      ref={(el) => { if (el) el.indeterminate = Boolean(indeterminate); }}
+      onChange={onChange}
+      className="relative z-[1] size-3.5 cursor-pointer rounded-[4px] accent-zinc-900"
+    />
+  );
+}
+
+function BulkButton({ count, disabled, onClick, danger, children }: { count: number; disabled: boolean; onClick: () => void; danger?: boolean; children: ReactNode }) {
   return (
     <button
       type="button"
       disabled={disabled || count === 0}
       onClick={onClick}
-      className="inline-flex h-6 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 text-[12px] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+      className={cn(buttonClass.secondary, "h-7 shrink-0 px-2.5 text-[0.75rem]", danger && "text-rose-700 hover:border-rose-200 hover:bg-rose-50")}
     >
       {children}
       {count > 0 && <span className="tabular-nums text-zinc-400">{count}</span>}
@@ -784,10 +676,12 @@ function BulkButton({ count, disabled, onClick, children }: { count: number; dis
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-      <Inbox size={20} className="text-zinc-300" aria-hidden="true" />
-      <p className="text-[13px] font-medium text-zinc-800">{title}</p>
-      <p className="max-w-xs text-[12.5px] text-zinc-500">{body}</p>
-      {action}
+      <span className="mb-1 flex size-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
+        <Inbox size={16} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <p className="text-[0.8125rem] font-medium text-zinc-900">{title}</p>
+      <p className="max-w-[32ch] text-balance text-[0.8125rem] leading-[1.5] text-zinc-500">{body}</p>
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
