@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, BookOpenCheck, GitPullRequestArrow, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react'
+import { BookOpenCheck } from 'lucide-react'
 import {
   getAdminDashboardData,
   manageAdminAccount,
   reviewContentEdit,
   runAutonomousCycle,
   setAutonomousMode,
+  setPatchRollout,
   type AdminPatchRow,
 } from '#/lib/content-edits.functions'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
 import { PatchesView, type Decision } from '#/components/admin/patches-view'
 import { AdminsView } from '#/components/admin/admins-view'
 import { RolloutView } from '#/components/admin/rollout-view'
+import { AdminSidebar, useSidebarCollapse } from '#/components/admin/admin-sidebar'
 
 type View = 'patches' | 'admins' | 'rollout'
 const VIEWS: View[] = ['patches', 'admins', 'rollout']
@@ -57,6 +59,7 @@ function AdminPage() {
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set())
   const [toasts, setToasts] = useState<Toast[]>([])
   const toastId = useRef(0)
+  const sidebar = useSidebarCollapse()
 
   useEffect(() => setOverrides({}), [data])
 
@@ -133,6 +136,34 @@ function AdminPage() {
     void router.invalidate()
   }
 
+  async function handleRollout(patch: AdminPatchRow, percent: number | null) {
+    try {
+      const result = await setPatchRollout({ data: { id: patch.id, percent } })
+      if (result.status === 'saved') {
+        setOverrides((prev) => ({
+          ...prev,
+          [patch.id]: {
+            ...prev[patch.id],
+            audienceOverride: percent,
+            ...(percent !== null && patch.status === 'trial' ? { audience: percent } : {}),
+          },
+        }))
+        notify(percent === null ? 'Audience set to automatic' : `Audience pinned to ${percent}%`)
+        void router.invalidate()
+        return true
+      }
+      notify(
+        result.status === 'not-configured'
+          ? 'Manual audiences need SUPABASE_SECRET_KEY on the server.'
+          : 'Could not save the rollout. Is the overrides migration applied?',
+        'error',
+      )
+    } catch {
+      notify('Could not save the rollout. Try again.', 'error')
+    }
+    return false
+  }
+
   async function handleAddAdmin(email: string) {
     try {
       const result = await manageAdminAccount({ data: { email, action: 'add' } })
@@ -189,63 +220,22 @@ function AdminPage() {
   if (data.status !== 'ready') return <AccessState status={data.status} email={data.email} />
 
   const needsReview = patches.filter((patch) => patch.status === 'submitted').length
-  const nav: Array<{ id: View; label: string; icon: ReactNode; count?: number }> = [
-    { id: 'patches', label: 'Patches', icon: <GitPullRequestArrow size={15} />, count: needsReview },
-    { id: 'admins', label: 'Admins', icon: <Users size={15} /> },
-    { id: 'rollout', label: 'Rollout settings', icon: <SlidersHorizontal size={15} /> },
-  ]
   const go = (id: View) => navigate({ search: id === 'patches' ? {} : { view: id }, replace: true })
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-white text-zinc-900 antialiased md:flex-row">
-      <aside className="flex shrink-0 flex-col border-b border-zinc-200 bg-zinc-50/70 md:w-56 md:border-b-0 md:border-r">
-        <div className="flex h-12 items-center gap-2 px-4">
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-zinc-900 text-white">
-            <BookOpenCheck size={12} strokeWidth={2} />
-          </span>
-          <span className="text-[13px] font-semibold">Commonroom</span>
-          <span className="text-[12px] text-zinc-400">Admin</span>
-        </div>
-        <nav aria-label="Admin sections" className="flex gap-0.5 overflow-x-auto px-2 pb-2 md:flex-col md:pb-0">
-          {nav.map((item) => {
-            const active = view === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => go(item.id)}
-                aria-current={active ? 'page' : undefined}
-                className={`flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
-                  active ? 'bg-zinc-200/60 font-medium text-zinc-900' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
-                }`}
-              >
-                <span className={active ? 'text-zinc-900' : 'text-zinc-400'}>{item.icon}</span>
-                {item.label}
-                {item.count ? (
-                  <span className="ml-auto rounded-full bg-zinc-900 px-1.5 text-[10.5px] font-medium tabular-nums leading-4 text-white">
-                    {item.count > 999 ? '999+' : item.count}
-                  </span>
-                ) : null}
-              </button>
-            )
-          })}
-        </nav>
-        <div className="mt-auto hidden space-y-1 border-t border-zinc-200 p-3 md:block">
-          {data.email && (
-            <p className="flex items-center gap-1.5 truncate text-[12px] text-zinc-500" title={data.email}>
-              <ShieldCheck size={13} className="shrink-0 text-zinc-400" aria-hidden="true" />
-              <span className="truncate">{data.email}</span>
-            </p>
-          )}
-          <Link to="/" className="flex items-center gap-1.5 text-[12px] text-zinc-500 hover:text-zinc-900">
-            <ArrowLeft size={13} aria-hidden="true" /> Back to site
-          </Link>
-        </div>
-      </aside>
-
+      <AdminSidebar
+        view={view}
+        onNavigate={go}
+        needsReview={needsReview}
+        email={data.email}
+        collapsed={sidebar.collapsed}
+        instant={sidebar.instant}
+        onToggle={sidebar.toggle}
+      />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         {view === 'patches' && (
-          <PatchesView patches={patches} busyIds={busyIds} onDecision={handleDecision} onBulkDecision={handleBulk} />
+          <PatchesView patches={patches} busyIds={busyIds} onDecision={handleDecision} onBulkDecision={handleBulk} onRollout={handleRollout} />
         )}
         {view === 'admins' && (
           <AdminsView admins={data.admins} currentEmail={data.email} onAdd={handleAddAdmin} onRemove={handleRemoveAdmin} />
@@ -265,10 +255,9 @@ function AdminPage() {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto rounded-lg border px-3 py-2 text-[12.5px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] ${
-              toast.tone === 'error' ? 'border-rose-200 bg-white text-rose-700' : 'border-zinc-200 bg-white text-zinc-800'
-            }`}
+            className={`pointer-events-auto flex items-center gap-2 rounded-full border border-transparent bg-zinc-900 py-2 pl-3 pr-4 text-[0.8125rem] text-white shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_8px_24px_-6px_rgb(0_0_0/0.25)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0`}
           >
+            <span className={`size-1.5 shrink-0 rounded-full ${toast.tone === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}`} aria-hidden="true" />
             {toast.text}
           </div>
         ))}
@@ -297,16 +286,16 @@ function AccessState({ status, email }: { status: 'sign-in' | 'forbidden' | 'not
   }[status]
   return (
     <main className="flex min-h-dvh items-center justify-center bg-zinc-50 px-4">
-      <div className="w-full max-w-sm space-y-4 rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-        <span className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-white">
-          <BookOpenCheck size={15} />
+      <div className="w-full max-w-sm space-y-5 rounded-3xl border border-transparent bg-white p-8 text-center shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-12px_rgb(0_0_0/0.12)]">
+        <span className="mx-auto flex size-10 items-center justify-center rounded-[0.875rem] bg-zinc-900 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2),inset_0_1px_0_rgb(255_255_255/0.12)]">
+          <BookOpenCheck size={18} strokeWidth={1.75} />
         </span>
         <div className="space-y-1">
-          <h1 className="text-[15px] font-semibold text-zinc-900">{content.title}</h1>
-          <p className="text-[13px] text-zinc-500">{content.body}</p>
+          <h1 className="text-balance text-[1.0625rem] font-semibold leading-[1.3] text-zinc-900">{content.title}</h1>
+          <p className="text-pretty text-[0.8125rem] leading-[1.5] text-zinc-500">{content.body}</p>
         </div>
         {content.action}
-        <Link to="/" className="block text-[12.5px] text-zinc-500 hover:text-zinc-900">Back to site</Link>
+        <Link to="/" className="inline-flex h-8 items-center rounded-full px-3 text-[0.8125rem] text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900">Back to site</Link>
       </div>
     </main>
   )
