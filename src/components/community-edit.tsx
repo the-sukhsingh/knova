@@ -21,7 +21,7 @@ export function CommunityEdit({
     const previous = vote;
     // Optimistic: reflect the choice immediately, roll back on failure.
     setVote(rating);
-    setMessage("Saving…");
+    setMessage("Savingâ€¦");
     setBusy(true);
     const fail = (text: string) => {
       setVote(previous);

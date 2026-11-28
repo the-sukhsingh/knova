@@ -70,7 +70,8 @@ export const Route = createFileRoute("/lessons/$slug")({
         (item) =>
           item.subject.toLowerCase().replace(/[^a-z0-9]+/g, "-") ===
           params.slug,
-      )?.subject ?? getSubjectBySlug(params.slug)?.title;    return { lesson, subject, rollout, chapterStars };
+      )?.subject ?? getSubjectBySlug(params.slug)?.title;
+    return { lesson, subject, rollout, chapterStars };
   },
   head: ({ loaderData }) => ({
     meta: [
