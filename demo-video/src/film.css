@@ -1,0 +1,85 @@
+/* Knova film frame system (see DIRECTION.md §5). */
+* { box-sizing:border-box; }
+html,body { margin:0; background:#f5f6f2; }
+#film { position:relative; width:1920px; height:1080px; overflow:hidden; background:#f5f6f2; color:#202820; font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+#film *, #film *::before, #film *::after { transition:none !important; animation-duration:0s !important; animation-delay:0s !important; }
+.shot { position:absolute; inset:0; overflow:hidden; opacity:0; visibility:hidden; }
+.scene { position:absolute; inset:0; }
+.paperbg { background:#f5f6f2 radial-gradient(1400px 700px at 20% -10%, #fdfefb, transparent 70%); }
+.center { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+em { font-style:italic; color:#365b42; }
+.kicker { font-size:22px; font-weight:500; letter-spacing:.02em; color:#7a8577; }
+
+/* hook */
+.page { position:absolute; padding:64px 72px; background:#fdfefb; border-radius:32px; box-shadow:0 0 0 1px rgb(32 40 32/.07), 0 2px 4px rgb(32 40 32/.04), 0 40px 80px -40px rgb(32 40 32/.3); transform-origin:50% 40%; }
+.page .meta { font-size:22px; color:#7a8577; }
+.page .para { margin:28px 0 0; font-size:44px; line-height:1.6; color:#303b30; letter-spacing:-.005em; }
+.struck { position:relative; }
+.struck i { position:absolute; left:0; right:0; top:54%; height:4px; border-radius:2px; background:#c97a7a; transform-origin:0 50%; }
+.ins { background:#cfe8d6; border-radius:8px; padding:0 6px; color:#202820; }
+.ins > span { display:inline; }
+.note { display:flex; align-items:center; gap:12px; margin-top:34px; font-size:24px; color:#365b42; font-weight:500; }
+
+/* titles */
+.wordmark { display:flex; align-items:center; gap:28px; font-family:'Instrument Serif',serif; font-size:230px; line-height:1; letter-spacing:-.01em; color:#202820; }
+.wordmark.small { font-size:160px; gap:22px; }
+.tagline { margin-top:110px; font-family:'Instrument Serif',serif; font-size:58px; color:#465346; max-width:1300px; }
+.chtitle { margin-top:22px; font-family:'Instrument Serif',serif; font-size:150px; line-height:1; }
+.chsub { margin-top:90px; font-size:30px; color:#7a8577; }
+
+/* recordings */
+.side { position:absolute; left:180px; top:14px; display:flex; align-items:center; gap:10px; font-size:20px; font-weight:500; color:#586457; }
+.side i { width:8px; height:8px; border-radius:50%; background:#365b42; }
+.simtag { position:absolute; right:180px; top:12px; padding:5px 14px; border-radius:999px; background:#fbf1dc; color:#8a5a12; font-size:18px; font-weight:500; }
+.win { position:absolute; left:180px; top:52px; width:1560px; height:880px; border-radius:22px; overflow:hidden; background:#fdfefb; box-shadow:0 0 0 1px rgb(32 40 32/.08), 0 2px 4px rgb(32 40 32/.05), 0 40px 80px -30px rgb(32 40 32/.35); }
+.bar { height:44px; display:flex; align-items:center; gap:8px; padding:0 18px; background:#eef0e9; border-bottom:1px solid #dbe0d6; }
+.bar b { width:12px; height:12px; border-radius:50%; background:#c5ccbf; }
+.bar .url { margin:0 auto; display:flex; align-items:center; gap:8px; padding:4px 18px; border-radius:999px; background:#fdfefb; font-size:18px; color:#465346; box-shadow:0 0 0 1px rgb(32 40 32/.06); }
+.stage { position:relative; width:1560px; height:836px; overflow:hidden; }
+.cam { position:absolute; left:0; top:0; width:1560px; height:878px; }
+.cam video { width:100%; height:100%; display:block; }
+
+/* experiment */
+.hypo { position:absolute; left:140px; top:160px; width:1200px; font-family:'Instrument Serif',serif; font-size:76px; line-height:1.08; }
+.flagpill { position:absolute; left:140px; top:430px; display:flex; align-items:center; gap:12px; padding:10px 22px; border-radius:999px; background:#fdfefb; box-shadow:0 0 0 1px rgb(32 40 32/.08); font-size:24px; font-weight:500; }
+.flagpill .dot { width:10px; height:10px; border-radius:50%; background:#365b42; }
+.arms { position:absolute; left:140px; top:510px; display:flex; gap:120px; }
+.arm { width:700px; }
+.armhead { display:flex; align-items:center; gap:12px; font-size:30px; font-weight:500; }
+.sw { width:14px; height:14px; border-radius:50%; }
+.sw.grey { background:#a7b0a2; } .sw.moss { background:#365b42; }
+.dots { display:grid; grid-template-columns:repeat(10, 40px); gap:12px; margin-top:22px; }
+.dots i { width:40px; height:40px; border-radius:50%; background:transparent; box-shadow:inset 0 0 0 3px #c5ccbf; }
+.dots i.moss { box-shadow:inset 0 0 0 3px #9fb8a5; }
+.armfoot { margin-top:20px; font-size:22px; color:#7a8577; }
+.metric { position:absolute; left:140px; top:880px; font-size:26px; color:#465346; }
+.metric code, .row code { font-family:'JetBrains Mono',monospace; font-size:.9em; color:#202820; }
+
+/* skill */
+.skilltitle { position:absolute; left:140px; top:170px; width:640px; font-family:'Instrument Serif',serif; font-size:96px; line-height:1.04; }
+.file { position:absolute; left:860px; top:110px; width:920px; height:810px; border-radius:24px; overflow:hidden; background:#fdfefb; box-shadow:0 0 0 1px rgb(32 40 32/.08), 0 40px 80px -30px rgb(32 40 32/.3); }
+.filebar { height:52px; display:flex; align-items:center; padding:0 24px; background:#eef0e9; border-bottom:1px solid #dbe0d6; font:500 20px 'JetBrains Mono',monospace; color:#465346; }
+.filebody { padding:26px 34px; font-size:23px; line-height:1.5; color:#303b30; }
+.fm { font:400 20px/1.55 'JetBrains Mono',monospace; color:#465346; }
+.fm .c { color:#a7b0a2; }
+.h { margin-top:22px; font:500 22px 'JetBrains Mono',monospace; color:#365b42; }
+.row { display:flex; align-items:baseline; gap:14px; padding:7px 0; border-bottom:1px solid #eef0e9; }
+.row .arrow { color:#a7b0a2; }
+.row.safe { position:relative; gap:18px; }
+.row.safe .b { width:150px; flex:none; font-weight:600; position:relative; z-index:1; }
+.row.safe > span { position:relative; z-index:1; }
+.row .mark { position:absolute; left:-10px; right:-10px; top:4px; bottom:4px; border-radius:8px; background:#e2eee4; transform-origin:0 50%; }
+
+/* outro */
+.url-big { margin-top:90px; font-size:40px; font-weight:500; color:#202820; }
+.tracks { margin-top:30px; display:flex; gap:18px; }
+.tracks span { padding:10px 22px; border-radius:999px; background:#fdfefb; box-shadow:0 0 0 1px rgb(32 40 32/.08); font-size:24px; color:#465346; }
+.built { margin-top:34px; font-size:22px; color:#7a8577; }
+
+/* captions */
+.subs { position:absolute; left:0; right:0; top:950px; height:100px; z-index:1000; pointer-events:none; }
+.sub { position:absolute; left:0; right:0; top:0; display:flex; justify-content:center; opacity:0; }
+.sub span { max-width:1500px; padding:10px 26px; border-radius:18px; background:rgb(32 40 32/.86); color:#fdfefb; font-size:32px; line-height:1.35; text-align:center; text-wrap:balance; }
+
+/* opening frame is the finished hook page (thumbnail) */
+.shot-hook { opacity:1; }
