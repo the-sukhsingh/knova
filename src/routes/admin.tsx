@@ -1,465 +1,313 @@
-import { useState, type FormEvent } from 'react'
-import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { BookOpenCheck, Check, Pause, Play, ShieldCheck, Sparkles, Trash2, UserPlus, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { ArrowLeft, BookOpenCheck, GitPullRequestArrow, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react'
 import {
   getAdminDashboardData,
   manageAdminAccount,
   reviewContentEdit,
   runAutonomousCycle,
   setAutonomousMode,
+  type AdminPatchRow,
 } from '#/lib/content-edits.functions'
 import { GoogleSignInButton } from '#/components/google-sign-in-button'
-import { MobileNav } from '#/components/mobile-nav'
+import { PatchesView, type Decision } from '#/components/admin/patches-view'
+import { AdminsView } from '#/components/admin/admins-view'
+import { RolloutView } from '#/components/admin/rollout-view'
+
+type View = 'patches' | 'admins' | 'rollout'
+const VIEWS: View[] = ['patches', 'admins', 'rollout']
 
 export const Route = createFileRoute('/admin')({
+  validateSearch: (search: Record<string, unknown>): { view?: View } =>
+    VIEWS.includes(search.view as View) && search.view !== 'patches' ? { view: search.view as View } : {},
   loader: () => getAdminDashboardData(),
   head: () => ({
     meta: [
-      { title: 'Admin panel | Commonroom' },
+      { title: 'Admin | Commonroom' },
       { name: 'robots', content: 'noindex' },
     ],
   }),
   component: AdminPage,
 })
 
+type Toast = { id: number; tone: 'ok' | 'error'; text: string }
+
+const DECISION_STATUS: Record<Decision, AdminPatchRow['status']> = {
+  trial: 'trial',
+  published: 'published',
+  paused: 'paused',
+  rejected: 'rejected',
+}
+
+const DECISION_DONE: Record<Decision, string> = {
+  trial: 'Trial started',
+  published: 'Published to all readers',
+  paused: 'Rollout paused',
+  rejected: 'Patch rejected',
+}
+
 function AdminPage() {
   const data = Route.useLoaderData()
+  const { view = 'patches' } = Route.useSearch()
+  const navigate = useNavigate({ from: '/admin' })
   const router = useRouter()
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const [newAdminEmail, setNewAdminEmail] = useState('')
-  const [statusMessage, setStatusMessage] = useState('')
-  const [autoBusy, setAutoBusy] = useState(false)
 
-  async function handlePatchDecision(
-    id: string,
-    decision: 'trial' | 'published' | 'paused' | 'rejected',
-    replacement: string,
-  ) {
-    setBusyId(id)
-    setStatusMessage('')
+  // Optimistic status changes, cleared whenever fresh server data arrives.
+  const [overrides, setOverrides] = useState<Record<string, Partial<AdminPatchRow>>>({})
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set())
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const toastId = useRef(0)
+
+  useEffect(() => setOverrides({}), [data])
+
+  const notify = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
+    const id = ++toastId.current
+    setToasts((prev) => [...prev.slice(-2), { id, tone, text }])
+    window.setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 4000)
+  }, [])
+
+  const patches = useMemo(
+    () => data.patches.map((patch) => (overrides[patch.id] ? { ...patch, ...overrides[patch.id] } : patch)),
+    [data.patches, overrides],
+  )
+
+  const setBusy = (ids: string[], on: boolean) =>
+    setBusyIds((prev) => {
+      const next = new Set(prev)
+      ids.forEach((id) => (on ? next.add(id) : next.delete(id)))
+      return next
+    })
+
+  async function applyDecision(patch: AdminPatchRow, decision: Decision, replacement: string) {
     try {
-      const result = await reviewContentEdit({
-        data: { id, decision, replacement },
-      })
+      const result = await reviewContentEdit({ data: { id: patch.id, decision, replacement } })
       if (result.status === 'reviewed') {
-        setStatusMessage(
-          decision === 'trial'
-            ? 'Patch approved for Flagsmith reader trial.'
-            : decision === 'published'
-              ? 'Patch promoted to 100% of readers.'
-              : decision === 'paused'
-                ? 'Patch paused. Readers see the original.'
-                : 'Patch rejected.',
-        )
-        await router.invalidate()
-      } else if (result.status === 'stale') {
-        setStatusMessage('Chapter content changed since this patch was submitted.')
-      } else if (result.status === 'invalid') {
-        setStatusMessage('Illustrations must use a valid HTTPS image URL.')
-      } else {
-        setStatusMessage('Could not update patch. Check for an existing live patch on this block.')
+        setOverrides((prev) => ({
+          ...prev,
+          [patch.id]: { status: DECISION_STATUS[decision], replacement, reviewed_at: new Date().toISOString() },
+        }))
+        return null
       }
+      return result.status === 'stale'
+        ? 'The chapter changed since this patch was submitted.'
+        : result.status === 'invalid'
+          ? 'Illustrations need a valid HTTPS image URL.'
+          : result.status === 'sign-in'
+            ? 'Your session expired. Sign in again.'
+            : 'Could not update. Another live patch may exist on this block.'
     } catch {
-      setStatusMessage('Could not save decision. Please try again.')
-    } finally {
-      setBusyId(null)
+      return 'Could not save the decision. Try again.'
     }
   }
 
-  async function handleAddAdmin(event: FormEvent) {
-    event.preventDefault()
-    if (!newAdminEmail.trim()) return
-    setStatusMessage('')
-    try {
-      const result = await manageAdminAccount({
-        data: { email: newAdminEmail.trim(), action: 'add' },
-      })
-      if (result.status === 'saved') {
-        setStatusMessage(`Added ${newAdminEmail.trim().toLowerCase()} as admin.`)
-        setNewAdminEmail('')
-        await router.invalidate()
-      } else {
-        setStatusMessage('Could not add admin email.')
-      }
-    } catch {
-      setStatusMessage('Enter a valid email address.')
+  async function handleDecision(patch: AdminPatchRow, decision: Decision, replacement: string) {
+    setBusy([patch.id], true)
+    const error = await applyDecision(patch, decision, replacement)
+    setBusy([patch.id], false)
+    if (error) notify(error, 'error')
+    else {
+      notify(DECISION_DONE[decision])
+      void router.invalidate()
     }
+  }
+
+  async function handleBulk(targets: AdminPatchRow[], decision: Decision) {
+    const ids = targets.map((patch) => patch.id)
+    setBusy(ids, true)
+    let failed = 0
+    // Small batches keep the server responsive with large selections.
+    for (let i = 0; i < targets.length; i += 5) {
+      const results = await Promise.all(
+        targets.slice(i, i + 5).map((patch) => applyDecision(patch, decision, patch.replacement)),
+      )
+      failed += results.filter(Boolean).length
+    }
+    setBusy(ids, false)
+    const done = targets.length - failed
+    notify(
+      failed
+        ? `${done} updated, ${failed} could not be updated.`
+        : `${DECISION_DONE[decision]} for ${done} patch${done === 1 ? '' : 'es'}.`,
+      failed ? 'error' : 'ok',
+    )
+    void router.invalidate()
+  }
+
+  async function handleAddAdmin(email: string) {
+    try {
+      const result = await manageAdminAccount({ data: { email, action: 'add' } })
+      if (result.status === 'saved') {
+        notify(`Added ${email}`)
+        await router.invalidate()
+        return true
+      }
+      notify('Could not add that admin.', 'error')
+    } catch {
+      notify('Enter a valid email address.', 'error')
+    }
+    return false
   }
 
   async function handleRemoveAdmin(email: string) {
-    setStatusMessage('')
-    const result = await manageAdminAccount({
-      data: { email, action: 'remove' },
-    })
-    if (result.status === 'saved') {
-      setStatusMessage(`Removed ${email} from admins.`)
-      await router.invalidate()
-    } else {
-      setStatusMessage('Could not remove admin.')
-    }
+    try {
+      const result = await manageAdminAccount({ data: { email, action: 'remove' } })
+      if (result.status === 'saved') {
+        notify(`Removed ${email}`)
+        await router.invalidate()
+        return true
+      }
+    } catch {}
+    notify('Could not remove that admin.', 'error')
+    return false
   }
 
   async function handleToggleAutonomous(enabled: boolean) {
-    setAutoBusy(true)
-    setStatusMessage('')
     try {
       const result = await setAutonomousMode({ data: { enabled } })
       if (result.status === 'saved') {
-        setStatusMessage(
-          enabled
-            ? 'Autonomous mode enabled: patches auto-enter Flagsmith trial and promote/pause by feedback.'
-            : 'Autonomous mode disabled: manual admin approval required.',
-        )
+        notify(enabled ? 'Autonomous mode on' : 'Autonomous mode off')
         await router.invalidate()
-      } else {
-        setStatusMessage('Could not update autonomous mode.')
+        return
       }
-    } finally {
-      setAutoBusy(false)
-    }
+    } catch {}
+    notify('Could not update autonomous mode.', 'error')
   }
 
-  async function handleRunAutonomousCycle() {
-    setAutoBusy(true)
-    setStatusMessage('')
+  async function handleRunCycle() {
     try {
       const result = await runAutonomousCycle()
       if (result.status === 'done' && result.summary) {
-        setStatusMessage(
-          `Autonomous cycle complete: ${result.summary.auto_trialed_count} trialed, ${result.summary.promoted_count} promoted, ${result.summary.paused_count} paused.`,
-        )
-        await router.invalidate()
-      } else {
-        setStatusMessage('Could not run autonomous cycle.')
+        notify('Rollout cycle complete')
+        void router.invalidate()
+        return result.summary
       }
-    } finally {
-      setAutoBusy(false)
-    }
+    } catch {}
+    notify('Could not run the rollout cycle.', 'error')
+    return null
   }
 
+  if (data.status !== 'ready') return <AccessState status={data.status} email={data.email} />
+
+  const needsReview = patches.filter((patch) => patch.status === 'submitted').length
+  const nav: Array<{ id: View; label: string; icon: ReactNode; count?: number }> = [
+    { id: 'patches', label: 'Patches', icon: <GitPullRequestArrow size={15} />, count: needsReview },
+    { id: 'admins', label: 'Admins', icon: <Users size={15} /> },
+    { id: 'rollout', label: 'Rollout settings', icon: <SlidersHorizontal size={15} /> },
+  ]
+  const go = (id: View) => navigate({ search: id === 'patches' ? {} : { view: id }, replace: true })
+
   return (
-    <div id="top" className="min-h-screen bg-white text-zinc-900">
-      <header className="topbar site-frame commonroom-header">
-        <Link to="/" className="brand" aria-label="Commonroom home">
-          <span className="brand-mark">
-            <BookOpenCheck size={17} strokeWidth={1.8} />
+    <div className="flex h-dvh flex-col overflow-hidden bg-white text-zinc-900 antialiased md:flex-row">
+      <aside className="flex shrink-0 flex-col border-b border-zinc-200 bg-zinc-50/70 md:w-56 md:border-b-0 md:border-r">
+        <div className="flex h-12 items-center gap-2 px-4">
+          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-zinc-900 text-white">
+            <BookOpenCheck size={12} strokeWidth={2} />
           </span>
-          <span>commonroom</span>
-        </Link>
-        <nav className="main-nav" aria-label="Main navigation">
-          <Link to="/" hash="library">Library</Link>
-          <Link to="/review">Editor desk</Link>
-          <Link to="/admin" className="nav-active">Admin</Link>
-          <Link to="/profile">Profile</Link>
+          <span className="text-[13px] font-semibold">Commonroom</span>
+          <span className="text-[12px] text-zinc-400">Admin</span>
+        </div>
+        <nav aria-label="Admin sections" className="flex gap-0.5 overflow-x-auto px-2 pb-2 md:flex-col md:pb-0">
+          {nav.map((item) => {
+            const active = view === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => go(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
+                  active ? 'bg-zinc-200/60 font-medium text-zinc-900' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                }`}
+              >
+                <span className={active ? 'text-zinc-900' : 'text-zinc-400'}>{item.icon}</span>
+                {item.label}
+                {item.count ? (
+                  <span className="ml-auto rounded-full bg-zinc-900 px-1.5 text-[10.5px] font-medium tabular-nums leading-4 text-white">
+                    {item.count > 999 ? '999+' : item.count}
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
         </nav>
-        <div className="top-actions">
-          <MobileNav />
-          <GoogleSignInButton />
-        </div>
-      </header>
-
-      <main className="site-frame py-10 max-w-5xl mx-auto space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-6">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">
-              Admin & Flagsmith Rollout Panel
-            </h1>
-            <p className="mt-2 text-sm text-zinc-600">
-              Approve reader patches, govern Flagsmith rollouts, run autonomous feedback promotion, and manage admin access.
-            </p>
-          </div>
+        <div className="mt-auto hidden space-y-1 border-t border-zinc-200 p-3 md:block">
           {data.email && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700">
-              <ShieldCheck size={14} className="text-emerald-700" aria-hidden="true" />
-              {data.email}
-            </span>
-          )}
-        </div>
-
-        {statusMessage && (
-          <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            {statusMessage}
-          </div>
-        )}
-
-        {data.status === 'sign-in' && (
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 space-y-3">
-            <h2 className="text-lg font-semibold">Sign in required</h2>
-            <p className="text-sm text-zinc-600">Sign in with an authorized admin account (such as sukhaji65@gmail.com).</p>
-            <GoogleSignInButton />
-          </div>
-        )}
-
-        {data.status === 'forbidden' && (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 space-y-2">
-            <h2 className="text-lg font-semibold text-amber-950">Admin access required</h2>
-            <p className="text-sm text-amber-900">
-              Signed in as <strong>{data.email ?? 'unknown'}</strong>. Ask the top admin (sukhaji65@gmail.com) to add your email on this panel.
+            <p className="flex items-center gap-1.5 truncate text-[12px] text-zinc-500" title={data.email}>
+              <ShieldCheck size={13} className="shrink-0 text-zinc-400" aria-hidden="true" />
+              <span className="truncate">{data.email}</span>
             </p>
-          </div>
+          )}
+          <Link to="/" className="flex items-center gap-1.5 text-[12px] text-zinc-500 hover:text-zinc-900">
+            <ArrowLeft size={13} aria-hidden="true" /> Back to site
+          </Link>
+        </div>
+      </aside>
+
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {view === 'patches' && (
+          <PatchesView patches={patches} busyIds={busyIds} onDecision={handleDecision} onBulkDecision={handleBulk} />
         )}
-
-        {data.status === 'ready' && (
-          <>
-            {/* Autonomous & Flagsmith Governance */}
-            <section className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-6 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-zinc-900 flex items-center gap-2">
-                    <Sparkles size={18} className="text-emerald-700" aria-hidden="true" />
-                    Autonomous Flagsmith Rollout
-                  </h2>
-                  <p className="mt-1 text-sm text-zinc-600">
-                    When enabled, reader patches enter Flagsmith trial automatically, scale from 10% to 100% on positive feedback, and auto-pause on poor ratings.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={autoBusy}
-                    onClick={() => void handleToggleAutonomous(!data.autonomous)}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium border transition ${
-                      data.autonomous
-                        ? 'border-emerald-700 bg-emerald-700 text-white'
-                        : 'border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100'
-                    }`}
-                  >
-                    {data.autonomous ? 'Autonomous: ON' : 'Autonomous: OFF'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={autoBusy}
-                    onClick={() => void handleRunAutonomousCycle()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-100"
-                  >
-                    <Play size={14} aria-hidden="true" />
-                    Run cycle now
-                  </button>
-                </div>
-              </div>
-
-              {data.flags && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
-                  <div className="rounded-xl border border-zinc-200 bg-white p-3">
-                    <div className="text-zinc-500">Flagsmith SDK</div>
-                    <div className="mt-1 font-medium text-zinc-900">
-                      {data.flags.flagsmithConfigured ? 'Connected' : 'Local fallback'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-zinc-200 bg-white p-3">
-                    <div className="text-zinc-500">Submissions flag</div>
-                    <div className="mt-1 font-medium text-zinc-900">
-                      {data.flags.submissions ? 'Enabled' : 'Disabled'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-zinc-200 bg-white p-3">
-                    <div className="text-zinc-500">Rollout flag</div>
-                    <div className="mt-1 font-medium text-zinc-900">
-                      {data.flags.rollout ? 'Enabled' : 'Disabled'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-zinc-200 bg-white p-3">
-                    <div className="text-zinc-500">Policy threshold</div>
-                    <div className="mt-1 font-medium text-zinc-900">
-                      {Math.round(data.flags.policy.minimumHelpful * 100)}% / {data.flags.policy.minimumVotes} votes
-                    </div>
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* Reader Patches */}
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-zinc-900">
-                  Reader patches ({data.patches.length})
-                </h2>
-              </div>
-
-              {data.patches.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-600">
-                  No patches submitted yet. Open any chapter, click <strong>Edit components</strong> in the top-right, and submit a change.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {data.patches.map((patch) => {
-                    const totalVotes = patch.positive + patch.negative
-                    const helpfulPct = totalVotes > 0 ? Math.round((patch.positive / totalVotes) * 100) : 0
-                    const currentDraft = drafts[patch.id] ?? patch.replacement
-                    return (
-                      <article
-                        key={patch.id}
-                        className="rounded-2xl border border-zinc-200 bg-white p-5 space-y-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span className="rounded-md bg-zinc-100 px-2.5 py-1 font-medium text-zinc-800">
-                              {patch.status}
-                            </span>
-                            <span className="text-zinc-600">
-                              By <strong>{patch.author_name}</strong>
-                            </span>
-                            <span className="text-zinc-500">
-                              Chapter: <strong>{patch.lesson_slug}</strong>
-                            </span>
-                            <span className="font-mono text-zinc-500">
-                              #{patch.block_key}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-3 text-xs text-zinc-600">
-                            <span>
-                              {patch.positive} helpful / {patch.negative} not helpful
-                              {totalVotes > 0 ? ` (${helpfulPct}%)` : ''}
-                            </span>
-                            <span className="rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-800">
-                              Flagsmith: {patch.audience}%
-                            </span>
-                            <Link
-                              to="/lessons/$slug"
-                              params={{ slug: patch.lesson_slug }}
-                              className="text-emerald-700 font-medium hover:underline"
-                            >
-                              Open chapter
-                            </Link>
-                          </div>
-                        </div>
-
-                        <div className="grid md:grid-cols-2 gap-4">
-                          <div>
-                            <div className="text-xs font-medium text-zinc-500 mb-1.5">Original</div>
-                            <blockquote className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700 whitespace-pre-wrap">
-                              {patch.original}
-                            </blockquote>
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`admin-patch-${patch.id}`}
-                              className="block text-xs font-medium text-zinc-500 mb-1.5"
-                            >
-                              Proposed replacement
-                            </label>
-                            <textarea
-                              id={`admin-patch-${patch.id}`}
-                              rows={4}
-                              readOnly={patch.status !== 'submitted'}
-                              value={currentDraft}
-                              onChange={(e) =>
-                                setDrafts((prev) => ({ ...prev, [patch.id]: e.target.value }))
-                              }
-                              className="w-full rounded-xl border border-zinc-300 bg-white p-3 text-sm text-zinc-900"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-zinc-100">
-                          {(patch.status === 'submitted' || patch.status === 'paused') && (
-                            <button
-                              type="button"
-                              disabled={busyId !== null}
-                              onClick={() => void handlePatchDecision(patch.id, 'trial', currentDraft)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
-                            >
-                              <Check size={14} aria-hidden="true" />
-                              {patch.status === 'paused' ? 'Resume Flagsmith trial' : 'Approve & start Flagsmith trial'}
-                            </button>
-                          )}
-                          {(patch.status === 'submitted' || patch.status === 'trial' || patch.status === 'paused') && (
-                            <button
-                              type="button"
-                              disabled={busyId !== null}
-                              onClick={() => void handlePatchDecision(patch.id, 'published', currentDraft)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
-                            >
-                              Promote 100%
-                            </button>
-                          )}
-                          {(patch.status === 'trial' || patch.status === 'published') && (
-                            <button
-                              type="button"
-                              disabled={busyId !== null}
-                              onClick={() => void handlePatchDecision(patch.id, 'paused', currentDraft)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
-                            >
-                              <Pause size={14} aria-hidden="true" />
-                              Pause rollout
-                            </button>
-                          )}
-                          {patch.status === 'submitted' && (
-                            <button
-                              type="button"
-                              disabled={busyId !== null}
-                              onClick={() => void handlePatchDecision(patch.id, 'rejected', currentDraft)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-                            >
-                              <X size={14} aria-hidden="true" />
-                              Reject
-                            </button>
-                          )}
-                        </div>
-                      </article>
-                    )
-                  })}
-                </div>
-              )}
-            </section>
-
-            {/* Admin Accounts Management */}
-            <section className="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-zinc-900">Admin accounts</h2>
-              <form onSubmit={handleAddAdmin} className="flex flex-wrap gap-2">
-                <input
-                  type="email"
-                  required
-                  value={newAdminEmail}
-                  onChange={(e) => setNewAdminEmail(e.target.value)}
-                  placeholder="Add admin email (e.g. teammate@example.com)"
-                  aria-label="New admin email"
-                  className="flex-1 min-w-[240px] rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
-                >
-                  <UserPlus size={15} aria-hidden="true" />
-                  Add admin
-                </button>
-              </form>
-
-              <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
-                {data.admins.map((admin) => (
-                  <li key={admin.email} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                    <div>
-                      <span className="font-medium text-zinc-900">{admin.email}</span>
-                      {admin.is_top_admin ? (
-                        <span className="ml-2 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                          Top admin
-                        </span>
-                      ) : (
-                        admin.added_by && (
-                          <span className="ml-2 text-xs text-zinc-500">
-                            Added by {admin.added_by}
-                          </span>
-                        )
-                      )}
-                    </div>
-                    {!admin.is_top_admin && (
-                      <button
-                        type="button"
-                        onClick={() => void handleRemoveAdmin(admin.email)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-red-700"
-                      >
-                        <Trash2 size={13} aria-hidden="true" />
-                        Remove
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </>
+        {view === 'admins' && (
+          <AdminsView admins={data.admins} currentEmail={data.email} onAdd={handleAddAdmin} onRemove={handleRemoveAdmin} />
+        )}
+        {view === 'rollout' && (
+          <RolloutView
+            autonomous={data.autonomous}
+            flags={data.flags}
+            patches={patches}
+            onToggleAutonomous={handleToggleAutonomous}
+            onRunCycle={handleRunCycle}
+          />
         )}
       </main>
+
+      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2" role="status" aria-live="polite">
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`pointer-events-auto rounded-lg border px-3 py-2 text-[12.5px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] ${
+              toast.tone === 'error' ? 'border-rose-200 bg-white text-rose-700' : 'border-zinc-200 bg-white text-zinc-800'
+            }`}
+          >
+            {toast.text}
+          </div>
+        ))}
+      </div>
     </div>
+  )
+}
+
+function AccessState({ status, email }: { status: 'sign-in' | 'forbidden' | 'not-configured'; email: string | null }) {
+  const content = {
+    'sign-in': {
+      title: 'Sign in to continue',
+      body: 'Use an admin Google account to open the admin panel.',
+      action: <GoogleSignInButton />,
+    },
+    forbidden: {
+      title: 'You don’t have access',
+      body: `Signed in as ${email ?? 'an unknown account'}. Ask an existing admin to add this email.`,
+      action: null,
+    },
+    'not-configured': {
+      title: 'Supabase isn’t connected',
+      body: 'Set the Supabase environment variables to use the admin panel.',
+      action: null,
+    },
+  }[status]
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-zinc-50 px-4">
+      <div className="w-full max-w-sm space-y-4 rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <span className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-white">
+          <BookOpenCheck size={15} />
+        </span>
+        <div className="space-y-1">
+          <h1 className="text-[15px] font-semibold text-zinc-900">{content.title}</h1>
+          <p className="text-[13px] text-zinc-500">{content.body}</p>
+        </div>
+        {content.action}
+        <Link to="/" className="block text-[12.5px] text-zinc-500 hover:text-zinc-900">Back to site</Link>
+      </div>
+    </main>
   )
 }
