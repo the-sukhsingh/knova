@@ -25,7 +25,7 @@ export const Route = createFileRoute('/admin')({
   loader: () => getAdminDashboardData(),
   head: () => ({
     meta: [
-      { title: 'Admin | Commonroom' },
+      { title: 'Admin | Knova' },
       { name: 'robots', content: 'noindex' },
     ],
   }),
@@ -223,7 +223,7 @@ function AdminPage() {
   const go = (id: View) => navigate({ search: id === 'patches' ? {} : { view: id }, replace: true })
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-white text-zinc-900 antialiased md:flex-row">
+    <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-zinc-900 antialiased md:flex-row">
       <AdminSidebar
         view={view}
         onNavigate={go}
@@ -285,8 +285,8 @@ function AccessState({ status, email }: { status: 'sign-in' | 'forbidden' | 'not
     },
   }[status]
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-zinc-50 px-4">
-      <div className="w-full max-w-sm space-y-5 rounded-3xl border border-transparent bg-white p-8 text-center shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-12px_rgb(0_0_0/0.12)]">
+    <main className="flex min-h-dvh items-center justify-center bg-canvas px-4">
+      <div className="w-full max-w-sm space-y-5 rounded-3xl border border-transparent bg-paper p-8 text-center shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-12px_rgb(0_0_0/0.12)]">
         <span className="mx-auto flex size-10 items-center justify-center rounded-[0.875rem] bg-zinc-900 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2),inset_0_1px_0_rgb(255_255_255/0.12)]">
           <BookOpenCheck size={18} strokeWidth={1.75} />
         </span>

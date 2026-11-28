@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, BookOpenCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { KnovaMark } from '#/components/site-header'
 import { createSupabaseBrowserClient, isSupabaseConfigured } from '../lib/supabase/client'
 import { safeAuthNext } from '../lib/auth-navigation'
 import '../auth.css'
@@ -13,7 +14,7 @@ export const Route = createFileRoute('/auth')({
     code: typeof search.code === 'string' ? search.code : undefined,
     error: typeof search.error === 'string' ? search.error : undefined,
   }),
-  head: () => ({ meta: [{ title: 'Sign in | Commonroom' }, { name: 'robots', content: 'noindex' }, { name: 'referrer', content: 'no-referrer' }] }),
+  head: () => ({ meta: [{ title: 'Sign in | Knova' }, { name: 'robots', content: 'noindex' }, { name: 'referrer', content: 'no-referrer' }] }),
   component: AuthPage,
 })
 
@@ -29,7 +30,7 @@ function AuthPage() {
   const [error, setError] = useState('')
   const [canReset, setCanReset] = useState(false)
   const handled = useRef(false)
-  const heading = mode === 'sign-up' ? 'Join Commonroom' : mode === 'forgot' ? 'Reset your password' : mode === 'recovery' ? 'Choose a new password' : 'Welcome back'
+  const heading = mode === 'sign-up' ? 'Join Knova' : mode === 'forgot' ? 'Reset your password' : mode === 'recovery' ? 'Choose a new password' : 'Welcome back'
 
   useEffect(() => {
     if (handled.current) return
@@ -105,7 +106,7 @@ function AuthPage() {
   }
 
   return <main className="auth-page">
-    <Link to="/" className="auth-home"><BookOpenCheck size={20} aria-hidden="true" />commonroom</Link>
+    <Link to="/" className="auth-home"><KnovaMark className="auth-mark" />Knova</Link>
     <section className="auth-panel" aria-labelledby="auth-title">
       <h1 id="auth-title">{heading}</h1>
       <p>{mode === 'sign-up' ? 'Save your profile and help improve the library.' : mode === 'forgot' ? 'We’ll email you a link to choose a new password.' : mode === 'recovery' ? 'Choose a password you haven’t used before.' : 'Sign in to contribute to the library.'}</p>

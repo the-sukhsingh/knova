@@ -18,7 +18,7 @@ export function MobileNav({ librarySearch }: { librarySearch?: LibrarySearch } =
         }
       }}
     >
-      <summary aria-label="Open navigation" className={cn(buttonClass.icon, 'cursor-pointer list-none border border-zinc-200 bg-white [&::-webkit-details-marker]:hidden')}>
+      <summary aria-label="Open navigation" className={cn(buttonClass.icon, 'cursor-pointer list-none border border-zinc-200 bg-paper [&::-webkit-details-marker]:hidden')}>
         <Menu className="group-open/menu:hidden" size={16} strokeWidth={1.75} aria-hidden="true" />
         <X className="hidden group-open/menu:block" size={16} strokeWidth={1.75} aria-hidden="true" />
         <span className="sr-only">Menu</span>
@@ -30,13 +30,11 @@ export function MobileNav({ librarySearch }: { librarySearch?: LibrarySearch } =
             event.currentTarget.closest('details')?.removeAttribute('open')
           }
         }}
-        className="absolute right-0 top-[calc(100%+0.5rem)] z-40 grid w-60 origin-top-right gap-0.5 rounded-2xl border border-transparent bg-white p-1.5 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_4px_8px_-2px_rgb(0_0_0/0.06),0_16px_32px_-8px_rgb(0_0_0/0.14)] transition-[opacity,transform] duration-150 ease-out starting:scale-[0.97] starting:opacity-0"
+        className="absolute right-0 top-[calc(100%+0.5rem)] z-40 grid w-60 origin-top-right gap-0.5 rounded-2xl border border-transparent bg-paper p-1.5 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_4px_8px_-2px_rgb(0_0_0/0.06),0_16px_32px_-8px_rgb(0_0_0/0.14)] transition-[opacity,transform] duration-150 ease-out starting:scale-[0.97] starting:opacity-0"
       >
         <Link to="/" search={librarySearch ?? {}} hash="library" className={itemClass}>Library</Link>
-        <a href="/#how-it-works" className={itemClass}>How it works</a>
-        <a href="/#contributors" className={itemClass}>Contributors</a>
-        <Link to="/review" className={itemClass}>Editor desk</Link>
-        <Link to="/admin" className={itemClass}>Admin</Link>
+        <a href="/#how-it-works" className={itemClass}>How edits work</a>
+        <a href="/#questions" className={itemClass}>Questions</a>
         <Link to="/profile" className={itemClass}>Profile</Link>
       </nav>
     </details>

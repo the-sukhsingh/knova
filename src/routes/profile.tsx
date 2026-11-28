@@ -41,7 +41,7 @@ function ProfilePage() {
   }
 
   return (
-    <div className="min-h-dvh bg-white text-zinc-900 antialiased">
+    <div className="min-h-dvh bg-canvas text-zinc-900 antialiased">
       <SiteHeader active="profile" />
       <main className="mx-auto w-full max-w-[44rem] space-y-12 px-5 pb-20 pt-12 sm:px-8">
         <div className="space-y-2">

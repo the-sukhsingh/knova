@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { BookOpenCheck, FileDiff, Gauge, LogOut, PanelLeftClose, PanelLeftOpen, UsersRound } from "lucide-react";
+import { FileDiff, Gauge, LogOut, PanelLeftClose, PanelLeftOpen, UsersRound } from "lucide-react";
 import { cn } from "#/lib/utils";
+import { KnovaMark } from "#/components/site-header";
 
 export type AdminViewId = "patches" | "admins" | "rollout";
 
@@ -98,11 +99,9 @@ export function AdminSidebar({
             collapsed ? "cursor-pointer transition-transform duration-150 ease-out active:scale-[0.96]" : "cursor-default",
           )}
         >
-          <BookOpenCheck
-            size={16}
-            strokeWidth={1.75}
+          <KnovaMark
             className={cn(
-              "transition-[opacity,filter,transform] duration-200 ease-out",
+              "size-4 transition-[opacity,filter,transform] duration-200 ease-out",
               collapsed && "group-hover/logo:scale-90 group-hover/logo:opacity-0 group-hover/logo:blur-[2px] group-focus-visible/logo:opacity-0",
             )}
           />
@@ -116,7 +115,7 @@ export function AdminSidebar({
           )}
         </button>
         <div className={cn("min-w-0 flex-1 leading-[1.2]", fadeLabel(collapsed))}>
-          <p className="truncate text-[0.8125rem] font-semibold text-zinc-900">Commonroom</p>
+          <p className="truncate font-serif text-[1.125rem] leading-none text-zinc-900">Knova</p>
           <p className="truncate text-[0.6875rem] text-zinc-500">Admin console</p>
         </div>
         <button
@@ -216,7 +215,7 @@ function NavButton({
     "transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98]",
     "focus-visible:ring-2 focus-visible:ring-zinc-900/15",
     active
-      ? "bg-white font-medium text-zinc-900 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_rgb(0_0_0/0.04)]"
+      ? "bg-paper font-medium text-zinc-900 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_rgb(0_0_0/0.04)]"
       : "text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900",
   );
   const tooltip = collapsed && (

@@ -106,7 +106,7 @@ export const lessons: Lesson[] = [
     summary: 'Internal bus structure, ALU, general-purpose register pairs (BC, DE, HL), pointers, and the 8-bit flag status register.',
     helpfulPercent: 91,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'citrus',
     sections: [
       { kind: 'paragraph', text: 'The Intel 8085 is an 8-bit general-purpose microprocessor in a 40-pin DIP, running from a single +5V supply. Its internal architecture is organized into five functional units that communicate over an 8-bit bidirectional data bus: the arithmetic and logic unit, the register array, the instruction register with internal decoder, the timing and control unit, and the interrupt and serial I/O control units.' },
@@ -129,7 +129,7 @@ export const lessons: Lesson[] = [
     summary: 'Multiplexed AD0–AD7 lines, Address Latch Enable (ALE) with 74LS373, control strobes (RD, WR, IO/M), clock, and reset logic.',
     helpfulPercent: 90,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'sky',
     sections: [
       { kind: 'paragraph', text: 'The 8085 multiplexes the AD0–AD7 lines for both memory addresses and data, and uses Address Latch Enable (ALE), strobed through the 74LS373 latch, to separate the address from the data on the shared pins.' },
@@ -151,7 +151,7 @@ export const lessons: Lesson[] = [
     summary: '64 KB address space, absolute vs partial decoding, foldback memory, and Memory-Mapped I/O vs I/O-Mapped I/O comparison.',
     helpfulPercent: 89,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'lilac',
     sections: [
       { kind: 'paragraph', text: 'The 8085 maps a 64 KB address space, and memory mapping decides how devices share that space, through memory-mapped I/O or through dedicated I/O-mapped signals.' },
@@ -173,7 +173,7 @@ export const lessons: Lesson[] = [
     summary: 'The 5 addressing modes, 1/2/3-byte formats, arithmetic, logic, branch, and data transfer instruction classifications.',
     helpfulPercent: 88,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'citrus',
     sections: [
       { kind: 'paragraph', text: 'The 8085 instruction set organizes operations into data transfer, arithmetic, logic, branch, and control instructions, using one-, two-, and three-byte addressing modes.' },
@@ -195,7 +195,7 @@ export const lessons: Lesson[] = [
     summary: 'Clock cycles, Opcode Fetch (4T), Memory Read/Write (3T), I/O Read/Write, and bus timing waveform synchronization.',
     helpfulPercent: 90,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'sky',
     sections: [
       { kind: 'paragraph', text: 'The 8085 runs on a clock that paces machine cycles, with the opcode fetch taking four T-states and memory read/write operations taking three T-states.' },
@@ -217,7 +217,7 @@ export const lessons: Lesson[] = [
     summary: 'Hardware vs software interrupts, TRAP, RST 7.5–5.5, INTR, priority resolution, vector locations, SIM/RIM masking, and SID/SOD lines.',
     helpfulPercent: 87,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'lilac',
     sections: [
       { kind: 'paragraph', text: 'The 8085 supports both hardware and software interrupts, with the INTR line and TRAP pin for external requests and RST 7.5–5.5 vectors for timer-triggered interrupts.' },
@@ -239,7 +239,7 @@ export const lessons: Lesson[] = [
     summary: '16 core syllabus programs with full opcode tables, data transfer, arithmetic, BCD, code conversion, array max, and bubble sort.',
     helpfulPercent: 86,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'citrus',
     sections: [
       { kind: 'paragraph', text: 'The 8085 assembly syllabus covers data transfer, arithmetic, logic, branch, and control operations, including programs such as BCD conversion, code conversion, array maximum, and bubble sort.' },
@@ -261,7 +261,7 @@ export const lessons: Lesson[] = [
     summary: 'Pipelined Bus Interface Unit (BIU), Execution Unit (EU), 6-byte queue, segment registers, and 20-bit physical address math.',
     helpfulPercent: 89,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'sky',
     sections: [
       { kind: 'paragraph', text: 'The 8086 pairs a pipelined Bus Interface Unit with an Execution Unit, using a six-byte instruction queue to overlap fetching and execution.' },
@@ -283,7 +283,7 @@ export const lessons: Lesson[] = [
     summary: 'Memory banks (Even/Odd via BHE), Minimum vs Maximum modes, 8288 bus controller, and architectural differences with the 8088.',
     helpfulPercent: 88,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'lilac',
     sections: [
       { kind: 'paragraph', text: 'The 8086 supports memory banking through the Even/Odd bank high enable (BHE) signal and can operate in Minimum or Maximum mode with the 8288 bus controller.' },
@@ -305,7 +305,7 @@ export const lessons: Lesson[] = [
     summary: 'Effective address formulas, based/indexed modes, XLAT lookup table conversion, and REP string manipulation primitives.',
     helpfulPercent: 87,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'citrus',
     sections: [
       { kind: 'paragraph', text: 'The 8086 instruction set adds based and indexed addressing modes plus string instructions such as MOVSB and CMPS, with REP prefixes for repeat operations.' },
@@ -327,7 +327,7 @@ export const lessons: Lesson[] = [
     summary: '1 KB Interrupt Vector Table, 256 vector types, dedicated Divide Error/NMI/Breakpoint/Overflow interrupts, and IRET.',
     helpfulPercent: 88,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'sky',
     sections: [
       { kind: 'paragraph', text: 'The 8086 interrupt system uses a 1 KB Interrupt Vector Table mapping 256 interrupt types to four-byte vector entries.' },
@@ -349,7 +349,7 @@ export const lessons: Lesson[] = [
     summary: '24 I/O pins across Ports A, B, C, I/O configuration vs BSR modes, handshaking signals, and peripheral interfacing.',
     helpfulPercent: 87,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'lilac',
     sections: [
       { kind: 'paragraph', text: 'The 8255 programmable peripheral interface provides four 8-bit ports, with programmable pin direction and handshake signals.' },
@@ -371,7 +371,7 @@ export const lessons: Lesson[] = [
     summary: '4 independent DMA channels, cycle stealing vs burst mode, HOLD/HLDA handshaking, address/count registers, and high-speed I/O.',
     helpfulPercent: 86,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'citrus',
     sections: [
       { kind: 'paragraph', text: 'The 8257 DMA controller provides four independent channels with cycle-stealing or burst transfers using HOLD and HLDA handshaking.' },
@@ -393,7 +393,7 @@ export const lessons: Lesson[] = [
     summary: 'IRR, ISR, IMR registers, cascading up to 64 priority interrupt inputs, Initialization Words (ICW1–4), and End of Interrupt (EOI).',
     helpfulPercent: 87,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'sky',
     sections: [
       { kind: 'paragraph', text: 'The 8259 priority interrupt controller manages interrupt sources through In-Service, Mask, and Pending registers, with cascading support for up to 64 priority inputs.' },
@@ -415,7 +415,7 @@ export const lessons: Lesson[] = [
     summary: 'Asynchronous and synchronous frames, transmitter/receiver buffers, baud rate factors, parity, framing errors, and RS-232 signals.',
     helpfulPercent: 86,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'lilac',
     sections: [
       { kind: 'paragraph', text: 'The 8251 USART supports asynchronous and synchronous serial communication with buffer-level transmitter and receiver handling.' },
@@ -437,7 +437,7 @@ export const lessons: Lesson[] = [
     summary: 'Instruction complexity, CPI, Load/Store pipeline, memory-to-memory addressing, compiler vs silicon complexity, and modern x86 μops.',
     helpfulPercent: 90,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'citrus',
     sections: [
       { kind: 'paragraph', text: 'RISC and CISC differ in instruction complexity and addressing breadth, with RISC favoring simple fixed-length instructions and load/store pipelines.' },
@@ -459,7 +459,7 @@ export const lessons: Lesson[] = [
     summary: 'Computer-on-a-chip, 128 bytes RAM (Register Banks 0–3, Bit-Addressable Area, Scratchpad), SFR register space, and PSW flags.',
     helpfulPercent: 88,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'sky',
     sections: [
       { kind: 'paragraph', text: 'The 8051 is a computer-on-a-chip integrating a CPU, memory, and peripherals, with 128 bytes of internal RAM organized into register banks, a bit-addressable area, and scratchpad RAM.' },
@@ -481,7 +481,7 @@ export const lessons: Lesson[] = [
     summary: 'Open-drain Port 0 pull-ups, Port 3 alternate signals, Timers 0/1 (Modes 0–3), UART baud rate generation, and μP vs μC comparison.',
     helpfulPercent: 87,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'lilac',
     sections: [
       { kind: 'paragraph', text: 'The 8051 pinout uses open-drain Port 0 with pull-ups and alternate Port 3 signals, with Timers 0 and 1 supporting modes 0 through 3.' },
@@ -503,7 +503,7 @@ export const lessons: Lesson[] = [
     summary: '80286 MMU privilege rings, 80386 32-bit paging and V86 mode, 80486 on-chip FPU/cache, and Pentium superscalar dual pipeline execution.',
     helpfulPercent: 89,
     revisionCount: 2,
-    contributor: 'Commonroom editors',
+    contributor: 'Knova editors',
     accent: 'citrus',
     sections: [
       { kind: 'paragraph', text: 'The x86 lineage moves from the 80286 protected mode through the 80386 32-bit paging and V86 mode to the 80486 on-chip floating point unit and cache, ending with the Pentium superscalar dual pipeline.' },
