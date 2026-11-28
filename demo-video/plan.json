@@ -1,0 +1,1251 @@
+{
+  "demo": false,
+  "product": "Knova Â· Flagsmith agent skill",
+  "style": "repo",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "duration": 176.83333333333334,
+  "repo": "..",
+  "audioRequired": true,
+  "sfxRequired": true,
+  "scope": {
+    "versions": "current main",
+    "platforms": [
+      "web"
+    ],
+    "tracks": [
+      "Track 01 Test Something Real",
+      "Track 04 Flagsmith Agent Skills"
+    ]
+  },
+  "typography": {
+    "mode": "monolingual",
+    "enFont": "Instrument Serif (titles) + Inter (text)",
+    "zhFont": null,
+    "zhStyle": "sans-serif",
+    "exceptionReason": "English-only video, requested by the user."
+  },
+  "audio": {
+    "ducking": {
+      "enabled": false,
+      "reason": "Music is already sidechain-ducked under narration in bed.mjs; SFX are soft and sit between phrases."
+    },
+    "music": {
+      "file": "assets/bed.wav",
+      "gain": 1
+    },
+    "beatGrid": {
+      "bpm": 96,
+      "offset": 0
+    },
+    "cues": [
+      {
+        "at": 8.691,
+        "actionId": "hook-strike",
+        "file": "assets/sfx/sweep.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "sweep",
+        "syncOffset": 0.135
+      },
+      {
+        "at": 9.825,
+        "actionId": "hook-type",
+        "file": "assets/sfx/typing.wav",
+        "gain": 2.2,
+        "role": "sfx",
+        "kind": "typing",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 12.852,
+        "actionId": "hook-done",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 13.876,
+        "actionId": "title-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 14.468,
+        "actionId": "title-nib",
+        "file": "assets/sfx/sweep.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "sweep",
+        "syncOffset": 0.135
+      },
+      {
+        "at": 15.901,
+        "actionId": "title-tag",
+        "file": "assets/sfx/ding-dong.wav",
+        "gain": 0.8,
+        "role": "sfx",
+        "kind": "ding-dong",
+        "syncOffset": 0.002
+      },
+      {
+        "at": 20.086,
+        "actionId": "k_home-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 25.656,
+        "actionId": "k_course-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 27.157,
+        "actionId": "course-click",
+        "file": "assets/sfx/click.wav",
+        "gain": 1.2,
+        "role": "sfx",
+        "kind": "click",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 31.094,
+        "actionId": "k_chapter-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 37.783,
+        "actionId": "k_community-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 39.884,
+        "actionId": "community-original",
+        "file": "assets/sfx/click.wav",
+        "gain": 1.2,
+        "role": "sfx",
+        "kind": "click",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 43.384,
+        "actionId": "community-yes",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 44.393,
+        "actionId": "k_check-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 46.594,
+        "actionId": "check-pick",
+        "file": "assets/sfx/click.wav",
+        "gain": 1.2,
+        "role": "sfx",
+        "kind": "click",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 47.592,
+        "actionId": "check-correct",
+        "file": "assets/sfx/success.wav",
+        "gain": 0.9,
+        "role": "sfx",
+        "kind": "success",
+        "syncOffset": 0.003
+      },
+      {
+        "at": 51.212,
+        "actionId": "k_edit-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 52.713,
+        "actionId": "edit-toggle",
+        "file": "assets/sfx/toggle.wav",
+        "gain": 1.2,
+        "role": "sfx",
+        "kind": "toggle",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 56.413,
+        "actionId": "edit-type",
+        "file": "assets/sfx/typing.wav",
+        "gain": 2.2,
+        "role": "sfx",
+        "kind": "typing",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 60.966,
+        "actionId": "edit-done",
+        "file": "assets/sfx/success.wav",
+        "gain": 0.9,
+        "role": "sfx",
+        "kind": "success",
+        "syncOffset": 0.003
+      },
+      {
+        "at": 66.131,
+        "actionId": "k_bottom-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 68.032,
+        "actionId": "bottom-yes",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 69.232,
+        "actionId": "bottom-star",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 70.432,
+        "actionId": "bottom-read",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 73.609,
+        "actionId": "ch_admin-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 75.809,
+        "actionId": "a_patches-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 79.41,
+        "actionId": "patches-filter",
+        "file": "assets/sfx/click.wav",
+        "gain": 1.2,
+        "role": "sfx",
+        "kind": "click",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 84.339,
+        "actionId": "a_diff-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 86.74,
+        "actionId": "diff-source",
+        "file": "assets/sfx/click.wav",
+        "gain": 1.2,
+        "role": "sfx",
+        "kind": "click",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 89.964,
+        "actionId": "a_rollout-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 92.565,
+        "actionId": "rollout-manual",
+        "file": "assets/sfx/toggle.wav",
+        "gain": 1.2,
+        "role": "sfx",
+        "kind": "toggle",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 95.163,
+        "actionId": "rollout-save",
+        "file": "assets/sfx/success.wav",
+        "gain": 0.9,
+        "role": "sfx",
+        "kind": "success",
+        "syncOffset": 0.003
+      },
+      {
+        "at": 99.974,
+        "actionId": "exp_card-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 100.7,
+        "actionId": "exp-hypo",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 105.427,
+        "actionId": "exp-split",
+        "file": "assets/sfx/sweep.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "sweep",
+        "syncOffset": 0.135
+      },
+      {
+        "at": 114.561,
+        "actionId": "exp-metric",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 117.585,
+        "actionId": "a_experiment-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 124.511,
+        "actionId": "exp-win",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 130.286,
+        "actionId": "a_ship-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 132.085,
+        "actionId": "ship-click",
+        "file": "assets/sfx/success.wav",
+        "gain": 0.9,
+        "role": "sfx",
+        "kind": "success",
+        "syncOffset": 0.003
+      },
+      {
+        "at": 134.256,
+        "actionId": "a_settings-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 136.257,
+        "actionId": "settings-toggle",
+        "file": "assets/sfx/toggle.wav",
+        "gain": 1.2,
+        "role": "sfx",
+        "kind": "toggle",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 145.781,
+        "actionId": "skill-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 146.607,
+        "actionId": "skill-file",
+        "file": "assets/sfx/typing.wav",
+        "gain": 2.2,
+        "role": "sfx",
+        "kind": "typing",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 150.709,
+        "actionId": "skill-route",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 159.649,
+        "actionId": "skill-safety",
+        "file": "assets/sfx/sweep.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "sweep",
+        "syncOffset": 0.135
+      },
+      {
+        "at": 165.961,
+        "actionId": "skill-rollback",
+        "file": "assets/sfx/success.wav",
+        "gain": 0.9,
+        "role": "sfx",
+        "kind": "success",
+        "syncOffset": 0.003
+      },
+      {
+        "at": 168.187,
+        "actionId": "outro-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 168.679,
+        "actionId": "outro-mark",
+        "file": "assets/sfx/sweep.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "sweep",
+        "syncOffset": 0.135
+      },
+      {
+        "at": 173.816,
+        "actionId": "outro-end",
+        "file": "assets/sfx/ding-dong.wav",
+        "gain": 0.8,
+        "role": "sfx",
+        "kind": "ding-dong",
+        "syncOffset": 0.002
+      }
+    ]
+  },
+  "voice": {
+    "c01": {
+      "start": 0.6,
+      "end": 7.776,
+      "text": "Every student has met a paragraph like this one. Accurate, dense, and somehow impossible to follow."
+    },
+    "c02": {
+      "start": 8.226,
+      "end": 13.253,
+      "text": "What if the next reader could rewrite it, and we could prove the rewrite actually helps?"
+    },
+    "c03": {
+      "start": 14.303,
+      "end": 19.263,
+      "text": "This is Knova. Course notes that get clearer every time someone reads them."
+    },
+    "c04": {
+      "start": 20.513,
+      "end": 25.633,
+      "text": "It’s a free library of university chapters, and you don’t need an account to read."
+    },
+    "c05": {
+      "start": 26.083,
+      "end": 31.071,
+      "text": "Pick a subject, and every chapter is laid out with your progress through the course."
+    },
+    "c06": {
+      "start": 31.521,
+      "end": 37.76,
+      "text": "Chapters render the math, cite their sources, and keep the page calm, so the reading comes first."
+    },
+    "c07": {
+      "start": 38.21,
+      "end": 44.37,
+      "text": "Some paragraphs carry a reader’s rewrite. Compare it with the original, then say whether it’s clearer."
+    },
+    "c08": {
+      "start": 44.82,
+      "end": 51.189,
+      "text": "Quick checks sit right inside the text. Your first answer is the signal our experiment measures."
+    },
+    "c09": {
+      "start": 51.639,
+      "end": 59.719,
+      "text": "Found a confusing sentence? Turn on Edit components, click the paragraph, and write it the way you wish it had been explained."
+    },
+    "c10": {
+      "start": 60.169,
+      "end": 65.508,
+      "text": "Your rewrite goes to the admin panel first. It never reaches every reader straight away."
+    },
+    "c11": {
+      "start": 66.558,
+      "end": 73.186,
+      "text": "At the end of a chapter, readers rate it, star the people who improved it, and move on to the next one."
+    },
+    "c12": {
+      "start": 76.236,
+      "end": 84.316,
+      "text": "Admins review every patch in one inbox, filtered by subject, chapter, author or date."
+    },
+    "c13": {
+      "start": 84.766,
+      "end": 89.941,
+      "text": "Each patch shows the rendered result next to a line by line diff of the source."
+    },
+    "c14": {
+      "start": 90.391,
+      "end": 99.351,
+      "text": "Approving a patch starts a Flagsmith rollout to a share of readers. Pin that share yourself, or let the votes decide."
+    },
+    "c15": {
+      "start": 100.401,
+      "end": 103.912,
+      "text": "But does a rewrite actually help people learn? So we tested it."
+    },
+    "c16": {
+      "start": 104.362,
+      "end": 117.562,
+      "text": "A Flagsmith multivariate flag splits readers of the 8085 chapter in half. One half reads the original paragraph, the other half reads the rewrite. The metric is the quick check that follows."
+    },
+    "c17": {
+      "start": 118.012,
+      "end": 129.263,
+      "text": "Across 2,412 simulated readers, the pass rate rose from 42 to 46 percent, with a 97 percent chance that the rewrite wins."
+    },
+    "c18": {
+      "start": 130.713,
+      "end": 134.233,
+      "text": "So we roll the winner out to everyone, with the same flag."
+    },
+    "c19": {
+      "start": 134.683,
+      "end": 145.158,
+      "text": "The rollout policy lives in Flagsmith too. Turn on autonomous mode, and well rated rewrites grow on their own, while poor ones get paused."
+    },
+    "c20": {
+      "start": 146.208,
+      "end": 149.96,
+      "text": "We also packaged what we learned into a Flagsmith agent skill."
+    },
+    "c21": {
+      "start": 150.41,
+      "end": 159.034,
+      "text": "It sends a coding agent to the right reference: SDK setup, the CLI, the MCP server, or experiments."
+    },
+    "c22": {
+      "start": 159.484,
+      "end": 167.564,
+      "text": "And before it touches production, it reads the current state, asks for approval, and records exactly how to roll back."
+    },
+    "c23": {
+      "start": 168.614,
+      "end": 173.618,
+      "text": "Knova. Read it, fix it, and let Flagsmith prove it."
+    }
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "start": 0,
+      "end": 14.078,
+      "type": "title",
+      "headlineEn": "A paragraph nobody can follow",
+      "headline": "A paragraph nobody can follow",
+      "plainExplanation": "Every student has met a paragraph like this one. Accurate, dense, and somehow impossible to follow. What if the next reader could rewrite it, and we could prove the rewrite actually helps?",
+      "description": "Every student has met a paragraph like this one. Accurate, dense, and somehow impossible to follow. What if the next reader could rewrite it, and we could prove the rewrite actually helps?",
+      "descriptionAt": 0.6,
+      "claim": false,
+      "source": [],
+      "component": null,
+      "actions": [
+        {
+          "id": "hook-strike",
+          "at": 8.826,
+          "action": "hook strike",
+          "soundRequired": true
+        },
+        {
+          "id": "hook-type",
+          "at": 9.826,
+          "action": "hook type",
+          "soundRequired": true
+        },
+        {
+          "id": "hook-done",
+          "at": 12.853,
+          "action": "hook done",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "start": 14.078,
+      "end": 20.288,
+      "type": "title",
+      "headlineEn": "Knova",
+      "headline": "Knova",
+      "plainExplanation": "This is Knova. Course notes that get clearer every time someone reads them.",
+      "description": "This is Knova. Course notes that get clearer every time someone reads them.",
+      "descriptionAt": 0.22500000000000142,
+      "claim": false,
+      "source": [],
+      "component": null,
+      "actions": [
+        {
+          "id": "title-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "title-nib",
+          "at": 0.525,
+          "action": "title nib",
+          "soundRequired": true
+        },
+        {
+          "id": "title-tag",
+          "at": 1.825,
+          "action": "title tag",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "k_home",
+      "start": 20.288,
+      "end": 25.858,
+      "type": "product",
+      "headlineEn": "Landing page",
+      "headline": "Landing page",
+      "plainExplanation": "It’s a free library of university chapters, and you don’t need an account to read.",
+      "description": "It’s a free library of university chapters, and you don’t need an account to read.",
+      "descriptionAt": 0.22500000000000142,
+      "claim": true,
+      "source": [
+        "repo:src/routes/index.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "k_home-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "k_course",
+      "start": 25.858,
+      "end": 31.296,
+      "type": "product",
+      "headlineEn": "Course overview",
+      "headline": "Course overview",
+      "plainExplanation": "Pick a subject, and every chapter is laid out with your progress through the course.",
+      "description": "Pick a subject, and every chapter is laid out with your progress through the course.",
+      "descriptionAt": 0.22499999999999787,
+      "claim": true,
+      "source": [
+        "repo:src/tensorium/reference/subject-overview.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "k_course-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "course-click",
+          "at": 1.3,
+          "action": "course click",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "k_chapter",
+      "start": 31.296,
+      "end": 37.985,
+      "type": "product",
+      "headlineEn": "Chapter reader",
+      "headline": "Chapter reader",
+      "plainExplanation": "Chapters render the math, cite their sources, and keep the page calm, so the reading comes first.",
+      "description": "Chapters render the math, cite their sources, and keep the page calm, so the reading comes first.",
+      "descriptionAt": 0.22500000000000142,
+      "claim": true,
+      "source": [
+        "repo:src/routes/lessons.$slug.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "k_chapter-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "k_community",
+      "start": 37.985,
+      "end": 44.595,
+      "type": "product",
+      "headlineEn": "Community improvement",
+      "headline": "Community improvement",
+      "plainExplanation": "Some paragraphs carry a reader’s rewrite. Compare it with the original, then say whether it’s clearer.",
+      "description": "Some paragraphs carry a reader’s rewrite. Compare it with the original, then say whether it’s clearer.",
+      "descriptionAt": 0.22500000000000142,
+      "claim": true,
+      "source": [
+        "repo:src/components/community-edit.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "k_community-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "community-original",
+          "at": 1.9,
+          "action": "community original",
+          "soundRequired": true
+        },
+        {
+          "id": "community-yes",
+          "at": 5.4,
+          "action": "community yes",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "k_check",
+      "start": 44.595,
+      "end": 51.414,
+      "type": "product",
+      "headlineEn": "Quick check",
+      "headline": "Quick check",
+      "plainExplanation": "Quick checks sit right inside the text. Your first answer is the signal our experiment measures.",
+      "description": "Quick checks sit right inside the text. Your first answer is the signal our experiment measures.",
+      "descriptionAt": 0.22500000000000142,
+      "claim": true,
+      "source": [
+        "repo:src/tensorium/components/interactive/self-check.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "k_check-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "check-pick",
+          "at": 2,
+          "action": "check pick",
+          "soundRequired": true
+        },
+        {
+          "id": "check-correct",
+          "at": 3,
+          "action": "check correct",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "k_edit",
+      "start": 51.414,
+      "end": 66.333,
+      "type": "product",
+      "headlineEn": "Edit components",
+      "headline": "Edit components",
+      "plainExplanation": "Found a confusing sentence? Turn on Edit components, click the paragraph, and write it the way you wish it had been explained. Your rewrite goes to the admin panel first. It never reaches every reader straight away.",
+      "description": "Found a confusing sentence? Turn on Edit components, click the paragraph, and write it the way you wish it had been explained. Your rewrite goes to the admin panel first. It never reaches every reader straight away.",
+      "descriptionAt": 0.22500000000000142,
+      "claim": true,
+      "source": [
+        "repo:src/components/anchored-suggestions.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "k_edit-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "edit-toggle",
+          "at": 1.3,
+          "action": "edit toggle",
+          "soundRequired": true
+        },
+        {
+          "id": "edit-type",
+          "at": 5,
+          "action": "edit type",
+          "soundRequired": true
+        },
+        {
+          "id": "edit-done",
+          "at": 9.555,
+          "action": "edit done",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "k_bottom",
+      "start": 66.333,
+      "end": 73.811,
+      "type": "product",
+      "headlineEn": "Chapter end",
+      "headline": "Chapter end",
+      "plainExplanation": "At the end of a chapter, readers rate it, star the people who improved it, and move on to the next one.",
+      "description": "At the end of a chapter, readers rate it, star the people who improved it, and move on to the next one.",
+      "descriptionAt": 0.22500000000000853,
+      "claim": true,
+      "source": [
+        "repo:src/components/chapter-stars.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "k_bottom-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "bottom-yes",
+          "at": 1.7,
+          "action": "bottom yes",
+          "soundRequired": true
+        },
+        {
+          "id": "bottom-star",
+          "at": 2.9,
+          "action": "bottom star",
+          "soundRequired": true
+        },
+        {
+          "id": "bottom-read",
+          "at": 4.1,
+          "action": "bottom read",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "ch_admin",
+      "start": 73.811,
+      "end": 76.011,
+      "type": "title",
+      "headlineEn": "The admin side",
+      "headline": "The admin side",
+      "plainExplanation": "The admin side",
+      "description": "The admin side",
+      "descriptionAt": 0,
+      "claim": false,
+      "source": [],
+      "component": null,
+      "actions": [
+        {
+          "id": "ch_admin-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "a_patches",
+      "start": 76.011,
+      "end": 84.541,
+      "type": "product",
+      "headlineEn": "Patch inbox",
+      "headline": "Patch inbox",
+      "plainExplanation": "Admins review every patch in one inbox, filtered by subject, chapter, author or date.",
+      "description": "Admins review every patch in one inbox, filtered by subject, chapter, author or date.",
+      "descriptionAt": 0.22500000000000853,
+      "claim": true,
+      "source": [
+        "repo:src/components/admin/patches-view.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "a_patches-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "patches-filter",
+          "at": 3.4,
+          "action": "patches filter",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "a_diff",
+      "start": 84.541,
+      "end": 90.166,
+      "type": "product",
+      "headlineEn": "Preview and diff",
+      "headline": "Preview and diff",
+      "plainExplanation": "Each patch shows the rendered result next to a line by line diff of the source.",
+      "description": "Each patch shows the rendered result next to a line by line diff of the source.",
+      "descriptionAt": 0.22500000000000853,
+      "claim": true,
+      "source": [
+        "repo:src/components/admin/diff-view.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "a_diff-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "diff-source",
+          "at": 2.2,
+          "action": "diff source",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "a_rollout",
+      "start": 90.166,
+      "end": 100.176,
+      "type": "product",
+      "headlineEn": "Rollout share",
+      "headline": "Rollout share",
+      "plainExplanation": "Approving a patch starts a Flagsmith rollout to a share of readers. Pin that share yourself, or let the votes decide.",
+      "description": "Approving a patch starts a Flagsmith rollout to a share of readers. Pin that share yourself, or let the votes decide.",
+      "descriptionAt": 0.22500000000000853,
+      "claim": true,
+      "source": [
+        "repo:src/components/admin/patch-detail.tsx",
+        "repo:src/lib/flagsmith.server.ts"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "a_rollout-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "rollout-manual",
+          "at": 2.4,
+          "action": "rollout manual",
+          "soundRequired": true
+        },
+        {
+          "id": "rollout-save",
+          "at": 5,
+          "action": "rollout save",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "exp_card",
+      "start": 100.176,
+      "end": 117.787,
+      "type": "explainer",
+      "headlineEn": "The experiment",
+      "headline": "The experiment",
+      "plainExplanation": "But does a rewrite actually help people learn? So we tested it. A Flagsmith multivariate flag splits readers of the 8085 chapter in half. One half reads the original paragraph, the other half reads the rewrite. The metric is the quick check that follows.",
+      "description": "But does a rewrite actually help people learn? So we tested it. A Flagsmith multivariate flag splits readers of the 8085 chapter in half. One half reads the original paragraph, the other half reads the rewrite. The metric is the quick check that follows.",
+      "descriptionAt": 0.22499999999999432,
+      "claim": true,
+      "source": [
+        "repo:scripts/simulate-traffic.mjs",
+        "repo:src/routes/lessons.$slug.tsx"
+      ],
+      "component": null,
+      "actions": [
+        {
+          "id": "exp_card-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "exp-hypo",
+          "at": 0.525,
+          "action": "exp hypo",
+          "soundRequired": true
+        },
+        {
+          "id": "exp-split",
+          "at": 5.386,
+          "action": "exp split",
+          "soundRequired": true
+        },
+        {
+          "id": "exp-metric",
+          "at": 14.386,
+          "action": "exp metric",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "a_experiment",
+      "start": 117.787,
+      "end": 130.488,
+      "type": "product",
+      "headlineEn": "Experiment results",
+      "headline": "Experiment results",
+      "plainExplanation": "Across 2,412 simulated readers, the pass rate rose from 42 to 46 percent, with a 97 percent chance that the rewrite wins.",
+      "description": "Across 2,412 simulated readers, the pass rate rose from 42 to 46 percent, with a 97 percent chance that the rewrite wins.",
+      "descriptionAt": 0.22499999999999432,
+      "claim": true,
+      "source": [
+        "repo:src/components/admin/experiments-view.tsx",
+        "repo:src/data/simulated-traffic.json"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "a_experiment-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "exp-win",
+          "at": 6.725,
+          "action": "exp win",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "a_ship",
+      "start": 130.488,
+      "end": 134.458,
+      "type": "product",
+      "headlineEn": "Ship the winner",
+      "headline": "Ship the winner",
+      "plainExplanation": "So we roll the winner out to everyone, with the same flag.",
+      "description": "So we roll the winner out to everyone, with the same flag.",
+      "descriptionAt": 0.22499999999999432,
+      "claim": true,
+      "source": [
+        "repo:src/components/admin/experiments-view.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "a_ship-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "ship-click",
+          "at": 1.6,
+          "action": "ship click",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "a_settings",
+      "start": 134.458,
+      "end": 145.983,
+      "type": "product",
+      "headlineEn": "Rollout settings",
+      "headline": "Rollout settings",
+      "plainExplanation": "The rollout policy lives in Flagsmith too. Turn on autonomous mode, and well rated rewrites grow on their own, while poor ones get paused.",
+      "description": "The rollout policy lives in Flagsmith too. Turn on autonomous mode, and well rated rewrites grow on their own, while poor ones get paused.",
+      "descriptionAt": 0.22499999999999432,
+      "claim": true,
+      "source": [
+        "repo:src/components/admin/rollout-view.tsx"
+      ],
+      "component": "live screen recording of the running app (simulated traffic)",
+      "actions": [
+        {
+          "id": "a_settings-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "settings-toggle",
+          "at": 1.8,
+          "action": "settings toggle",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "start": 145.983,
+      "end": 168.389,
+      "type": "explainer",
+      "headlineEn": "Flagsmith agent skill",
+      "headline": "Flagsmith agent skill",
+      "plainExplanation": "We also packaged what we learned into a Flagsmith agent skill. It sends a coding agent to the right reference: SDK setup, the CLI, the MCP server, or experiments. And before it touches production, it reads the current state, asks for approval, and records exactly how to roll back.",
+      "description": "We also packaged what we learned into a Flagsmith agent skill. It sends a coding agent to the right reference: SDK setup, the CLI, the MCP server, or experiments. And before it touches production, it reads the current state, asks for approval, and records exactly how to roll back.",
+      "descriptionAt": 0.22499999999999432,
+      "claim": true,
+      "source": [
+        "repo:.agents/skills/flagsmith/SKILL.md"
+      ],
+      "component": null,
+      "actions": [
+        {
+          "id": "skill-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "skill-file",
+          "at": 0.625,
+          "action": "skill file",
+          "soundRequired": true
+        },
+        {
+          "id": "skill-route",
+          "at": 4.727,
+          "action": "skill route",
+          "soundRequired": true
+        },
+        {
+          "id": "skill-safety",
+          "at": 13.801,
+          "action": "skill safety",
+          "soundRequired": true
+        },
+        {
+          "id": "skill-rollback",
+          "at": 19.981,
+          "action": "skill rollback",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "start": 168.389,
+      "end": 176.83333333333334,
+      "type": "end",
+      "headlineEn": "Knova",
+      "headline": "Knova",
+      "plainExplanation": "Knova. Read it, fix it, and let Flagsmith prove it.",
+      "description": "Knova. Read it, fix it, and let Flagsmith prove it.",
+      "descriptionAt": 0.22499999999999432,
+      "claim": false,
+      "source": [],
+      "component": null,
+      "actions": [
+        {
+          "id": "outro-enter",
+          "at": 0,
+          "action": "paper slide into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "outro-mark",
+          "at": 0.425,
+          "action": "outro mark",
+          "soundRequired": true
+        },
+        {
+          "id": "outro-end",
+          "at": 5.429,
+          "action": "outro end",
+          "soundRequired": true
+        }
+      ]
+    }
+  ]
+}

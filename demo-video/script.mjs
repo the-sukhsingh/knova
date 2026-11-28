@@ -1,0 +1,27 @@
+// Narration. `text` is the caption; `say` (optional) is what the TTS reads.
+// Numbers come from src/data/simulated-traffic.json (scripts/simulate-traffic.mjs, seed 20261126).
+export const CUES = [
+  {id: 'c01', text: 'Every student has met a paragraph like this one. Accurate, dense, and somehow impossible to follow.'},
+  {id: 'c02', text: 'What if the next reader could rewrite it, and we could prove the rewrite actually helps?'},
+  {id: 'c03', text: 'This is Knova. Course notes that get clearer every time someone reads them.', say: 'This is Knowva. Course notes that get clearer every time someone reads them.'},
+  {id: 'c04', text: 'It’s a free library of university chapters, and you don’t need an account to read.'},
+  {id: 'c05', text: 'Pick a subject, and every chapter is laid out with your progress through the course.'},
+  {id: 'c06', text: 'Chapters render the math, cite their sources, and keep the page calm, so the reading comes first.'},
+  {id: 'c07', text: 'Some paragraphs carry a reader’s rewrite. Compare it with the original, then say whether it’s clearer.'},
+  {id: 'c08', text: 'Quick checks sit right inside the text. Your first answer is the signal our experiment measures.'},
+  {id: 'c09', text: 'Found a confusing sentence? Turn on Edit components, click the paragraph, and write it the way you wish it had been explained.'},
+  {id: 'c10', text: 'Your rewrite goes to the admin panel first. It never reaches every reader straight away.'},
+  {id: 'c11', text: 'At the end of a chapter, readers rate it, star the people who improved it, and move on to the next one.'},
+  {id: 'c12', text: 'Admins review every patch in one inbox, filtered by subject, chapter, author or date.'},
+  {id: 'c13', text: 'Each patch shows the rendered result next to a line by line diff of the source.'},
+  {id: 'c14', text: 'Approving a patch starts a Flagsmith rollout to a share of readers. Pin that share yourself, or let the votes decide.'},
+  {id: 'c15', text: 'But does a rewrite actually help people learn? So we tested it.'},
+  {id: 'c16', text: 'A Flagsmith multivariate flag splits readers of the 8085 chapter in half. One half reads the original paragraph, the other half reads the rewrite. The metric is the quick check that follows.', say: 'A Flagsmith multivariate flag splits readers of the eighty eighty-five chapter in half. One half reads the original paragraph, the other half reads the rewrite. The metric is the quick check that follows.'},
+  {id: 'c17', text: 'Across 2,412 simulated readers, the pass rate rose from 42 to 46 percent, with a 97 percent chance that the rewrite wins.', say: 'Across two thousand four hundred and twelve simulated readers, the pass rate rose from forty two to forty six percent, with a ninety seven percent chance that the rewrite wins.'},
+  {id: 'c18', text: 'So we roll the winner out to everyone, with the same flag.'},
+  {id: 'c19', text: 'The rollout policy lives in Flagsmith too. Turn on autonomous mode, and well rated rewrites grow on their own, while poor ones get paused.'},
+  {id: 'c20', text: 'We also packaged what we learned into a Flagsmith agent skill.'},
+  {id: 'c21', text: 'It sends a coding agent to the right reference: SDK setup, the CLI, the MCP server, or experiments.'},
+  {id: 'c22', text: 'And before it touches production, it reads the current state, asks for approval, and records exactly how to roll back.'},
+  {id: 'c23', text: 'Knova. Read it, fix it, and let Flagsmith prove it.', say: 'Knowva. Read it, fix it, and let Flagsmith prove it.'},
+];
