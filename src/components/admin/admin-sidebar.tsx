@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileDiff, Gauge, LogOut, PanelLeftClose, PanelLeftOpen, UsersRound } from "lucide-react";
+import { FileDiff, FlaskConical, Gauge, LogOut, PanelLeftClose, PanelLeftOpen, UsersRound } from "lucide-react";
 import { cn } from "#/lib/utils";
 import { KnovaMark } from "#/components/site-header";
 
-export type AdminViewId = "patches" | "admins" | "rollout";
+export type AdminViewId = "patches" | "experiments" | "admins" | "rollout";
 
 const STORAGE_KEY = "admin-sidebar-collapsed";
 
@@ -53,6 +53,7 @@ export function useSidebarCollapse() {
 
 const NAV: Array<{ id: AdminViewId; label: string; icon: typeof FileDiff }> = [
   { id: "patches", label: "Patches", icon: FileDiff },
+  { id: "experiments", label: "Experiments", icon: FlaskConical },
   { id: "admins", label: "Admins", icon: UsersRound },
   { id: "rollout", label: "Rollout settings", icon: Gauge },
 ];

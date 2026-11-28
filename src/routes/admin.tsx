@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-r
 import { BookOpenCheck } from 'lucide-react'
 import {
   getAdminDashboardData,
+  getExperimentResults,
   manageAdminAccount,
   reviewContentEdit,
   runAutonomousCycle,
@@ -14,15 +15,19 @@ import { GoogleSignInButton } from '#/components/google-sign-in-button'
 import { PatchesView, type Decision } from '#/components/admin/patches-view'
 import { AdminsView } from '#/components/admin/admins-view'
 import { RolloutView } from '#/components/admin/rollout-view'
+import { ExperimentsView, type Experiment } from '#/components/admin/experiments-view'
 import { AdminSidebar, useSidebarCollapse } from '#/components/admin/admin-sidebar'
 
-type View = 'patches' | 'admins' | 'rollout'
-const VIEWS: View[] = ['patches', 'admins', 'rollout']
+type View = 'patches' | 'experiments' | 'admins' | 'rollout'
+const VIEWS: View[] = ['patches', 'experiments', 'admins', 'rollout']
 
 export const Route = createFileRoute('/admin')({
   validateSearch: (search: Record<string, unknown>): { view?: View } =>
     VIEWS.includes(search.view as View) && search.view !== 'patches' ? { view: search.view as View } : {},
-  loader: () => getAdminDashboardData(),
+  loader: async () => {
+    const [dashboard, experiment] = await Promise.all([getAdminDashboardData(), getExperimentResults()])
+    return { ...dashboard, experiment: experiment.experiment }
+  },
   head: () => ({
     meta: [
       { title: 'Admin | Knova' },
@@ -236,6 +241,14 @@ function AdminPage() {
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         {view === 'patches' && (
           <PatchesView patches={patches} busyIds={busyIds} onDecision={handleDecision} onBulkDecision={handleBulk} onRollout={handleRollout} />
+        )}
+        {view === 'experiments' && (
+          <ExperimentsView
+            experiment={data.experiment as Experiment | null}
+            patches={patches}
+            busy={data.experiment ? busyIds.has((data.experiment as Experiment).patchId) : false}
+            onShip={(patch) => handleDecision(patch, 'published', patch.replacement)}
+          />
         )}
         {view === 'admins' && (
           <AdminsView admins={data.admins} currentEmail={data.email} onAdd={handleAddAdmin} onRemove={handleRemoveAdmin} />
