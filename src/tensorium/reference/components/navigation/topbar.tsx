@@ -1,4 +1,6 @@
 import { Link } from '@tanstack/react-router'
+import { PencilLine, X } from 'lucide-react'
+import { editModeStore, useEditModeState } from '#/lib/edit-mode-store'
 import { useTheme } from '../../lib/theme'
 import { useZenMode } from '../../lib/zen-mode'
 import { useWorkspacePreferences } from '../../lib/workspace-preferences'
@@ -19,6 +21,7 @@ export function FloatingControls({ onOpenCommand, onToggleMobileMenu }: Floating
   const { theme, toggleTheme } = useTheme()
   const { toggleZenMode } = useZenMode()
   const { preferences } = useWorkspacePreferences()
+  const editState = useEditModeState()
 
   return (
     <div className="ws-top-actions ws-floating-actions" role="toolbar" aria-label="Workspace controls">
@@ -44,6 +47,26 @@ export function FloatingControls({ onOpenCommand, onToggleMobileMenu }: Floating
             Ctrl K
           </kbd>
         </button>
+
+        {editState.available && (
+          <>
+            <div className="w-px h-3.5 bg-zinc-200/80 dark:bg-zinc-800 mx-0.5" aria-hidden="true" />
+            <button
+              type="button"
+              className={`h-7 px-2 rounded-lg flex items-center gap-1.5 text-xs font-medium transition-colors active:scale-95 ${
+                editState.editMode
+                  ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/80'
+              }`}
+              aria-pressed={editState.editMode}
+              title="Hover any paragraph or image and click to edit it"
+              onClick={editModeStore.toggle}
+            >
+              {editState.editMode ? <X size={14} strokeWidth={1.75} aria-hidden="true" /> : <PencilLine size={14} strokeWidth={1.75} aria-hidden="true" />}
+              <span className="text-[11.5px]">{editState.editMode ? 'Done editing' : 'Edit components'}</span>
+            </button>
+          </>
+        )}
 
         <div className="w-px h-3.5 bg-zinc-200/80 dark:bg-zinc-800 mx-0.5" aria-hidden="true" />
 

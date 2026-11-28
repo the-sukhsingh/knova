@@ -152,56 +152,6 @@
   color: #156d49;
 }
 
-/* Top-right edit mode bar */
-.edit-mode-bar {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.edit-mode-bar .edit-mode-hint {
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-}
-
-.edit-mode-hint {
-  font-size: 12px;
-  color: #52525b;
-}
-
-.edit-mode-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 6px 12px;
-  border: 1px solid #d4d4d8;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #18181b;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, border-color 150ms ease;
-}
-
-.edit-mode-toggle:active {
-  transform: scale(0.96);
-}
-
-.edit-mode-toggle[aria-pressed="true"] {
-  background: #e6f6ee;
-  border-color: #156d49;
-  color: #0f5236;
-}
-
 /* Hover outline on editable components when edit mode is active */
 .anchored-reading[data-edit-mode="true"] [data-edit-key] {
   border-radius: 8px;

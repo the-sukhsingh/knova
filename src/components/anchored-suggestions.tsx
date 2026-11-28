@@ -5,8 +5,9 @@ import {
   type ReactNode,
   type FormEvent,
 } from "react";
-import { Check, PencilLine, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { submitContentEdit } from "#/lib/content-edits.functions";
+import { editModeStore, useEditModeState } from "#/lib/edit-mode-store";
 import { GoogleSignInButton } from "./google-sign-in-button";
 import "./anchored-suggestions.css";
 
@@ -33,7 +34,17 @@ export function AnchoredSuggestions({
   const form = useRef<HTMLFormElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const [blocks, setBlocks] = useState<HTMLElement[]>([]);
-  const [editMode, setEditMode] = useState(false);
+  const { editMode } = useEditModeState();
+  const setEditMode = editModeStore.setEditMode;
+
+  useEffect(() => {
+    editModeStore.setAvailable(enabled);
+    return () => editModeStore.setAvailable(false);
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!editMode) setActive(null);
+  }, [editMode]);
   const [active, setActive] = useState<Target | null>(null);
   const [replacement, setReplacement] = useState("");
   const [status, setStatus] = useState("");
@@ -210,38 +221,6 @@ export function AnchoredSuggestions({
       ref={root}
       data-edit-mode={editMode ? "true" : "false"}
     >
-      {enabled && (
-        <div className="edit-mode-bar">
-          {editMode && (
-            <span className="edit-mode-hint">
-              Hover any paragraph or image and click to edit it
-            </span>
-          )}
-          <button
-            type="button"
-            className="edit-mode-toggle"
-            aria-pressed={editMode}
-            onClick={() => {
-              const next = !editMode;
-              setEditMode(next);
-              if (!next) setActive(null);
-            }}
-          >
-            {editMode ? (
-              <>
-                <X size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Done editing</span>
-              </>
-            ) : (
-              <>
-                <PencilLine size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Edit components</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
-
       {children}
 
       {active && (
