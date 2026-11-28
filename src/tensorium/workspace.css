@@ -29,7 +29,7 @@
   --ws-control-radius: 7px;
   --ws-frame: 1000px;
   --ws-gutter: clamp(24px, 4vw, 64px);
-  --font-sketch: 'Excalifont', 'Virgil', 'Shantell Sans', 'Kalam', 'Caveat', 'Segoe Print', cursive, sans-serif;
+  --font-sketch: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   min-height: 100dvh;
   background: var(--ws-canvas);
@@ -71,17 +71,18 @@
 .workspace ::selection { background: var(--ws-active); color: var(--ws-ink); }
 .workspace :where(button, summary) { cursor: pointer; }
 .workspace :where(button:disabled) { cursor: default; }
-.workspace :where(h1, h2, h3, h4, h5, h6),
-.ws-document > :is(h2, h3, h4),
-.ws-section-title,
-.ws-chapter-title,
-article :where(h1, h2, h3, h4, h5, h6),
-header h1 {
-  font-family: var(--font-sketch);
-  letter-spacing: 0.015em;
-  font-weight: 600;
-  text-wrap: balance;
-  overflow-wrap: break-word;
+/* Headings use the interface sans, like the admin console. Base layer so utilities can override. */
+@layer base {
+  .workspace :where(h1, h2, h3, h4, h5, h6),
+  .ws-document > :is(h2, h3, h4),
+  .ws-section-title,
+  .ws-chapter-title {
+    font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+    letter-spacing: -0.015em;
+    font-weight: 600;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
 }
 .workspace :where(p) { text-wrap: pretty; }
 .workspace :where([id]) { scroll-margin-top: calc(var(--ws-toolbar-height) + 20px); }
@@ -949,16 +950,150 @@ ol.ws-doc-list { list-style: decimal; }
   z-index: 30;
   gap: 4px;
   max-width: calc(100vw - 24px);
-  padding: 6px;
-  border: 1px solid var(--ws-rule);
-  border-radius: 12px;
-  background: var(--ws-surface);
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--ws-surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   color: var(--ws-subtle);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 2px 4px rgb(0 0 0 / 4%), 0 12px 24px -8px rgb(0 0 0 / 12%);
 }
+.dark .ws-floating-actions { box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 12px 24px -8px rgb(0 0 0 / 50%); }
 .workspace:not([data-focus="true"]) .ws-main { padding-top: 80px; }
 .workspace :where([id]) { scroll-margin-top: 80px; }
 @media (pointer: coarse) {
   .ws-floating-actions > button,
   .ws-floating-actions > a { min-width: 40px; min-height: 40px; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Clean content layer: neutral zinc palette, rounded surfaces and
+   pill controls for everything in the main column. The sidebar
+   (.ws-rail) keeps its own palette and is not touched here.
+   ───────────────────────────────────────────────────────────── */
+.ws-main {
+  --ws-surface: #ffffff;
+  --ws-rail-color: #fafafa;
+  --ws-inset: #f4f4f5;
+  --ws-rule: #e4e4e7;
+  --ws-strong-rule: #d4d4d8;
+  --ws-ink: #18181b;
+  --ws-subtle: #3f3f46;
+  --ws-muted: #71717a;
+  --ws-accent: #18181b;
+  --ws-active: #f4f4f5;
+  --ws-action: #18181b;
+  --ws-action-hover: #27272a;
+  --ws-action-ink: #ffffff;
+  --ws-ok: #047857;
+  --ws-warning: #b45309;
+  --ws-warn-bg: #fffbeb;
+  --ws-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 4%);
+  --ws-radius: 20px;
+  --ws-control-radius: 9999px;
+  font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+  background: #ffffff;
+}
+.dark .ws-main {
+  --ws-surface: #18181b;
+  --ws-rail-color: #141416;
+  --ws-inset: #27272a;
+  --ws-rule: #27272a;
+  --ws-strong-rule: #3f3f46;
+  --ws-ink: #fafafa;
+  --ws-subtle: #d4d4d8;
+  --ws-muted: #a1a1aa;
+  --ws-accent: #fafafa;
+  --ws-active: #27272a;
+  --ws-action: #fafafa;
+  --ws-action-hover: #ffffff;
+  --ws-action-ink: #18181b;
+  --ws-ok: #6ee7b7;
+  --ws-warning: #fcd34d;
+  --ws-warn-bg: #2a2111;
+  --ws-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
+  background: #09090b;
+}
+
+.ws-main ::selection { background: rgb(24 24 27 / 12%); }
+.dark .ws-main ::selection { background: rgb(250 250 250 / 20%); }
+.ws-main :focus-visible { outline: 2px solid rgb(24 24 27 / 40%); outline-offset: 2px; }
+
+/* Pill buttons with a soft press. */
+.ws-main :is(.ws-button, .ws-icon-button) {
+  border-color: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 1px 2px rgb(0 0 0 / 4%);
+  font-weight: 500;
+  transition: background-color 150ms ease-out, box-shadow 150ms ease-out, transform 150ms ease-out;
+}
+.dark .ws-main :is(.ws-button, .ws-icon-button) { box-shadow: 0 0 0 1px rgb(255 255 255 / 10%); }
+.ws-main :is(.ws-button, .ws-icon-button):active:not(:disabled) { transform: scale(0.97); }
+.ws-main .ws-primary {
+  background: var(--ws-action);
+  color: var(--ws-action-ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+.ws-main .ws-button[aria-pressed="true"] { background: var(--ws-action); color: var(--ws-action-ink); box-shadow: none; }
+
+/* Reading column. */
+.ws-embedded-reader .ws-reader { margin-top: 0; padding: 0; background: transparent; border: 0; }
+.ws-main .ws-document { font-size: 1.0625rem; line-height: 1.75; color: var(--ws-subtle); }
+.ws-main .ws-document > * + * { margin-top: 1.1em; }
+.ws-main .ws-document > h2 {
+  margin-top: 2.75rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--ws-rule);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.ws-main .ws-document > h2:first-child { margin-top: 0; padding-top: 0; border: 0; }
+.ws-main .ws-document > h3 { margin-top: 2rem; font-size: 1.1875rem; line-height: 1.35; letter-spacing: -0.01em; }
+.ws-main .ws-document > h4 { font-size: 1.0625rem; letter-spacing: -0.005em; }
+.ws-main .ws-document strong { font-weight: 600; }
+.ws-main .ws-doc-list li::marker { color: var(--ws-muted); }
+.ws-main :is(.ws-inline-code, .ws-raw-math) { border-radius: 6px; padding: 1px 6px; font-size: 0.85em; }
+
+/* Raised, rounded content blocks. Transparent borders keep an edge in forced-colors mode. */
+.ws-main :is(.ws-reading-note, .ws-code-example, .ws-decoder, .ws-practice, .ws-widget, .ws-table-wrapper, .ws-panel) {
+  border: 1px solid transparent;
+  border-radius: 20px;
+  box-shadow: var(--ws-shadow);
+}
+.ws-main .ws-reading-note { padding: 16px 18px; background: var(--ws-inset); box-shadow: none; font-size: 0.9375rem; line-height: 1.6; }
+.ws-main .ws-reading-note[data-kind="warning"] { background: var(--ws-warn-bg); }
+.ws-main .ws-code-example { background: var(--ws-surface); }
+.ws-main .ws-code-bar { padding: 6px 6px 6px 16px; background: var(--ws-surface); border-bottom-color: var(--ws-rule); }
+.ws-main .ws-code-bar > .ws-button { min-height: 28px; padding-inline: 10px; }
+.ws-main .ws-plain-code { padding: 16px 18px; font-size: 0.8125rem; }
+.ws-main :is(.ws-decoder, .ws-practice, .ws-widget) { background: var(--ws-surface); }
+.ws-main .ws-widget-title { font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; }
+.ws-main .ws-decoder-detail, .ws-main .ws-answer { border-radius: 14px; }
+.ws-main .ws-practice-label { color: var(--ws-muted); font-weight: 500; }
+.ws-main .ws-option {
+  border-color: transparent;
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: 0 0 0 1px var(--ws-rule);
+  transition: box-shadow 150ms ease-out, background-color 150ms ease-out;
+}
+.ws-main .ws-option[data-selected="true"] { box-shadow: 0 0 0 1.5px var(--ws-ink); }
+.ws-main .ws-option[data-result="correct"] { background: #ecfdf5; color: #065f46; box-shadow: 0 0 0 1px #a7f3d0; }
+.ws-main .ws-option[data-result="incorrect"] { background: #fff1f2; color: #9f1239; box-shadow: 0 0 0 1px #fecdd3; }
+.dark .ws-main .ws-option[data-result="correct"] { background: #052e1f; color: #6ee7b7; box-shadow: 0 0 0 1px #065f46; }
+.dark .ws-main .ws-option[data-result="incorrect"] { background: #3b0a14; color: #fda4af; box-shadow: 0 0 0 1px #9f1239; }
+.ws-main .ws-document th { background: var(--ws-inset); font-weight: 500; color: var(--ws-muted); }
+.ws-main .ws-sketch-card { border-radius: 20px; }
+.ws-main .ws-sketch-card img { border-radius: 14px; }
+.ws-main .ws-sketch-caption { font-size: 0.8125rem; letter-spacing: 0; }
+.ws-main .ws-equation { border-radius: 14px; }
+
+/* Course plate on the overview page. */
+.ws-main .ws-course-plate { border-radius: 24px; }
+
+@media (hover: hover) {
+  .ws-main :is(.ws-button, .ws-icon-button):hover:not(:disabled) { background: var(--ws-inset); }
+  .ws-main .ws-primary:hover:not(:disabled) { background: var(--ws-action-hover); }
+  .ws-main .ws-option:has(input:enabled):hover { background: var(--ws-inset); }
 }

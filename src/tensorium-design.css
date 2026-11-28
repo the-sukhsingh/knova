@@ -36,10 +36,10 @@
   --ld-gutter: clamp(24px, 4vw, 64px);
   --ld-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ld-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
-  --ld-font-sketch: 'Excalifont', 'Virgil', 'Shantell Sans', 'Kalam', 'Caveat', 'Segoe Print', cursive, sans-serif;
+  --ld-font-sketch: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
-  --font-sketch: 'Excalifont', 'Virgil', 'Shantell Sans', 'Kalam', 'Caveat', 'Segoe Print', cursive, sans-serif;
+  --font-sketch: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   min-height: 100dvh;
   background: var(--ld-canvas);
