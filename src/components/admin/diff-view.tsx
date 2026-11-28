@@ -12,8 +12,8 @@ function Parts({ parts, tone }: { parts: Part[]; tone: "add" | "del" | null }) {
             key={index}
             className={
               tone === "add"
-                ? "rounded-[2px] bg-emerald-200/80 text-inherit"
-                : "rounded-[2px] bg-rose-200/80 text-inherit line-through decoration-rose-400/60"
+                ? "rounded-[3px] bg-emerald-200/70 text-inherit"
+                : "rounded-[3px] bg-rose-200/70 text-inherit"
             }
           >
             {part.text}
@@ -28,9 +28,9 @@ function Parts({ parts, tone }: { parts: Part[]; tone: "add" | "del" | null }) {
 }
 
 const rowTone = {
-  add: "bg-emerald-50",
-  del: "bg-rose-50",
-  empty: "bg-zinc-50/70",
+  add: "bg-emerald-50/70",
+  del: "bg-rose-50/70",
+  empty: "bg-zinc-50/60",
   equal: "",
 };
 
@@ -39,7 +39,7 @@ function Cell({ side, tone }: { side: Side; tone: "add" | "del" | null }) {
   return (
     <>
       <td
-        className={`w-10 select-none border-r border-zinc-100 px-2 text-right align-top text-[11px] tabular-nums text-zinc-400 ${bg}`}
+        className={`w-10 select-none border-r border-zinc-100 px-2 text-right align-top text-[0.6875rem] tabular-nums text-zinc-400 ${bg}`}
       >
         {side?.no}
       </td>
@@ -68,7 +68,7 @@ function SplitRows({ rows }: { rows: DiffRow[] }) {
       </colgroup>
       <tbody>
         {rows.map((row, index) => (
-          <tr key={index} className="leading-6">
+          <tr key={index} className="">
             <Cell side={row.left} tone={row.type === "change" ? "del" : null} />
             <Cell side={row.right} tone={row.type === "change" ? "add" : null} />
           </tr>
@@ -104,11 +104,11 @@ function UnifiedRows({ rows }: { rows: DiffRow[] }) {
         {lines.map((line, index) => {
           const bg = line.tone ? rowTone[line.tone] : "";
           return (
-            <tr key={index} className="leading-6">
-              <td className={`select-none px-2 text-right align-top text-[11px] tabular-nums text-zinc-400 ${bg}`}>
+            <tr key={index} className="">
+              <td className={`select-none px-2 text-right align-top text-[0.6875rem] tabular-nums text-zinc-400 ${bg}`}>
                 {line.tone === "add" ? "" : line.old}
               </td>
-              <td className={`select-none border-r border-zinc-100 px-2 text-right align-top text-[11px] tabular-nums text-zinc-400 ${bg}`}>
+              <td className={`select-none border-r border-zinc-100 px-2 text-right align-top text-[0.6875rem] tabular-nums text-zinc-400 ${bg}`}>
                 {line.tone === "del" ? "" : line.side?.no}
               </td>
               <td className={`select-none text-center align-top text-zinc-400 ${bg}`}>
@@ -139,9 +139,9 @@ export function DiffView({
   const diff = useMemo(() => diffText(before, after), [before, after]);
   const unchanged = before === after;
   return (
-    <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
-      <div className="flex items-center gap-3 border-b border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
-        <span className="font-mono text-zinc-600 truncate">{fileLabel}</span>
+    <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white">
+      <div className="flex items-center gap-3 border-b border-zinc-100 px-4 py-2.5 text-[0.75rem]">
+        <span className="truncate font-mono text-[0.71875rem] text-zinc-500">{fileLabel}</span>
         <span className="ml-auto flex items-center gap-2 tabular-nums">
           <span className="text-emerald-700">+{diff.additions}</span>
           <span className="text-rose-700">−{diff.deletions}</span>
@@ -151,7 +151,7 @@ export function DiffView({
       {unchanged ? (
         <p className="px-4 py-6 text-center text-sm text-zinc-500">No changes.</p>
       ) : (
-        <div className="max-h-full overflow-auto font-mono text-[12.5px]">
+        <div className="max-h-full overflow-auto py-1 font-mono text-[0.75rem] leading-[1.7]">
           {mode === "split" ? <SplitRows rows={diff.rows} /> : <UnifiedRows rows={diff.rows} />}
         </div>
       )}
@@ -167,7 +167,7 @@ function DiffBar({ additions, deletions }: { additions: number; deletions: numbe
       {Array.from({ length: 5 }, (_, i) => (
         <span
           key={i}
-          className={`h-2 w-2 rounded-[1px] ${i < green ? "bg-emerald-500" : "bg-rose-500"}`}
+          className={`size-1.5 rounded-full ${i < green ? "bg-emerald-500" : "bg-rose-500"}`}
         />
       ))}
     </span>
@@ -182,13 +182,13 @@ export function ImageDiff({ before, after }: { before: string; after: string }) 
         { label: "Before", value: before, tone: "border-rose-200 bg-rose-50/50" },
         { label: "After", value: after, tone: "border-emerald-200 bg-emerald-50/50" },
       ].map((side) => (
-        <figure key={side.label} className={`overflow-hidden rounded-lg border ${side.tone}`}>
-          <figcaption className="border-b border-inherit px-3 py-1.5 text-xs font-medium text-zinc-600">
+        <figure key={side.label} className={`overflow-hidden rounded-2xl border ${side.tone}`}>
+          <figcaption className="border-b border-inherit px-4 py-2.5 text-[0.75rem] font-medium text-zinc-500">
             {side.label}
           </figcaption>
           <div className="flex min-h-40 items-center justify-center p-3">
             {isUrl(side.value) ? (
-              <img src={side.value} alt={`${side.label} illustration`} className="max-h-64 max-w-full rounded" />
+              <img src={side.value} alt={`${side.label} illustration`} className="max-h-64 max-w-full rounded-xl outline outline-1 -outline-offset-1 outline-black/10" />
             ) : (
               <p className="line-clamp-6 text-xs text-zinc-500">{side.value || "Empty"}</p>
             )}
