@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpenCheck,
+  Check,
   ChevronRight,
   CircleHelp,
   Clock3,
@@ -12,7 +13,9 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { GoogleSignInButton } from "#/components/google-sign-in-button";
-import { MobileNav } from "#/components/mobile-nav";
+import { SiteHeader } from "#/components/site-header";
+import { buttonClass, interactiveSurfaceClass, surfaceClass } from "#/components/ui/tokens";
+import { cn } from "#/lib/utils";
 import {
   getPublishedLesson,
   getPublishedLessons,
@@ -236,87 +239,59 @@ function LessonReader({
     }
   }
 
+  const subjectHref = lesson.subject.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const author = lesson.contributor || "Commonroom";
+
   return (
-    <div
-      className={
-        embedded
-          ? "ws-embedded-reader lesson-design"
-          : "site-frame lesson-page lesson-design"
-      }
-    >
-      {!embedded && (
-        <header className="topbar commonroom-header">
+    <div className={embedded ? "ws-embedded-reader" : "min-h-dvh bg-(--ws-surface)"}>
+      {!embedded && <SiteHeader active="library" librarySearch={librarySearch} />}
+
+      <div className={embedded ? "" : "mx-auto max-w-[46rem] px-5 py-8 sm:px-8"}>
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[0.8125rem] text-(--ws-muted)">
           <Link
-            to="/"
-            search={librarySearch}
-            hash="library"
-            className="brand"
-            aria-label="Commonroom home"
+            to="/lessons/$slug"
+            params={{ slug: subjectHref }}
+            className="-ml-2.5 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 transition-colors duration-150 hover:bg-(--ws-inset) hover:text-(--ws-ink)"
           >
-            <span className="brand-mark">
-              <BookOpenCheck size={17} strokeWidth={1.8} />
-            </span>
-            <span>commonroom</span>
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" /> Course overview
           </Link>
-          <nav className="main-nav" aria-label="Main navigation">
-            <Link
-              to="/"
-              search={librarySearch}
-              hash="library"
-              className="nav-active"
-            >
-              Library
-            </Link>
-            <Link to="/review">Editor desk</Link>
-            <Link to="/admin">Admin</Link>
-            <Link to="/profile">Profile</Link>
-          </nav>
-          <div className="top-actions">
-            <MobileNav librarySearch={librarySearch} />
-            <GoogleSignInButton />
-          </div>
-        </header>
-      )}
+          <ChevronRight size={13} strokeWidth={1.75} className="shrink-0 text-zinc-300" aria-hidden="true" />
+          <span className="truncate text-(--ws-subtle)">{lesson.subject}</span>
+        </nav>
 
-      <div className="lesson-breadcrumb">
-        <Link
-          to="/lessons/$slug"
-          params={{
-            slug: lesson.subject.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-          }}
-        >
-          <ArrowLeft size={14} aria-hidden="true" /> Course overview
-        </Link>
-        <ChevronRight size={13} aria-hidden="true" />
-        <span>{lesson.subject}</span>
-      </div>
-
-      <div className="reader-layout">
-        <article className="reader-article">
-          <header className="reader-heading">
-            <h1 className="reader-title">{lesson.title}</h1>
-            <p className="reader-deck">{lesson.summary}</p>
-            <div className="reader-byline">
-              <span className="reader-author">
-                By <strong>{lesson.contributor}</strong>
+        <article className="mt-6">
+          <header className="space-y-4 border-b border-(--ws-rule) pb-6">
+            <h1 className="text-balance text-[2rem] font-semibold leading-[1.1] tracking-[-0.03em] text-(--ws-ink) sm:text-[2.5rem]">
+              {lesson.title}
+            </h1>
+            <p className="max-w-[62ch] text-pretty text-[1.0625rem] leading-[1.6] text-(--ws-muted)">{lesson.summary}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1 text-[0.8125rem] text-(--ws-muted)">
+              <span className="flex size-6 items-center justify-center rounded-full bg-(--ws-action) text-[0.6875rem] font-semibold uppercase text-(--ws-action-ink)" aria-hidden="true">
+                {author.slice(0, 1)}
               </span>
-              <span className="reader-review">
-                Reviewed by Commonroom editors
+              <span>
+                By <strong className="font-medium text-(--ws-ink)">{author}</strong>
               </span>
-              <span className="reader-time">
-                <Clock3 size={14} aria-hidden="true" /> {readingMinutes} min
-                read
+              <span aria-hidden="true" className="text-zinc-300">·</span>
+              <span>Reviewed by Commonroom editors</span>
+              <span className="inline-flex items-center gap-1.5 sm:ml-auto">
+                <Clock3 size={13} strokeWidth={1.75} aria-hidden="true" />
+                <span className="tabular-nums">{readingMinutes}</span> min read
               </span>
             </div>
-
-            <nav className="lesson-jumps" aria-label="Lesson shortcuts">
-              {lesson.sections.some((section) => section.kind === "quiz") && (
-                <a href="#quick-check">Quick check</a>
-              )}
-              {lesson.sources.length > 0 && <a href="#sources">Sources</a>}
-            </nav>
+            {(lesson.sections.some((section) => section.kind === "quiz") || lesson.sources.length > 0) && (
+              <nav className="flex flex-wrap gap-1.5" aria-label="Lesson shortcuts">
+                {lesson.sections.some((section) => section.kind === "quiz") && (
+                  <a href="#quick-check" className={cn(buttonClass.secondary, "h-7 px-3 text-[0.75rem]")}>Quick check</a>
+                )}
+                {lesson.sources.length > 0 && (
+                  <a href="#sources" className={cn(buttonClass.secondary, "h-7 px-3 text-[0.75rem]")}>Sources</a>
+                )}
+              </nav>
+            )}
           </header>
 
+          <div className="mt-8">
           <AnchoredSuggestions
             lessonSlug={lesson.slug}
             revisionId={rollout.version}
@@ -338,7 +313,7 @@ function LessonReader({
                 </div>
               </div>
             ) : (
-              <div className="reader-prose">
+              <div className="space-y-5 text-pretty text-[1.0625rem] leading-[1.75] text-(--ws-subtle) [&_h2]:mt-10 [&_h2]:text-balance [&_h2]:text-[1.375rem] [&_h2]:font-semibold [&_h2]:leading-[1.3] [&_h2]:tracking-[-0.015em] [&_h2]:text-(--ws-ink)">
                 {lesson.sections.map((section, index) => {
                   if (section.kind === "heading")
                     return <h2 key={index}>{section.text}</h2>;
@@ -346,7 +321,7 @@ function LessonReader({
                     const key = blockKey(index, section.text);
                     const original = (
                       <aside
-                        className="reader-callout"
+                        className="my-6 rounded-2xl border border-(--ws-rule) bg-(--ws-inset) px-5 py-4 text-[1rem] leading-[1.65] text-(--ws-ink)"
                         data-edit-key={key}
                         data-edit-source={section.text}
                       >
@@ -363,7 +338,7 @@ function LessonReader({
                         edit={edit}
                         original={original}
                       >
-                        <aside className="reader-callout">
+                        <aside className="my-6 rounded-2xl border border-(--ws-rule) bg-(--ws-inset) px-5 py-4 text-[1rem] leading-[1.65] text-(--ws-ink)">
                           <p>{edit.replacement}</p>
                         </aside>
                       </CommunityEdit>
@@ -417,132 +392,143 @@ function LessonReader({
               </div>
             )}
           </AnchoredSuggestions>
+          </div>
 
           {lesson.sources.length > 0 && (
-            <section
-              id="sources"
-              className="sources-panel"
-              aria-labelledby="sources-title"
-              tabIndex={-1}
-            >
-              <h2 id="sources-title">Sources and further reading</h2>
-              {lesson.sources.map((source) => (
-                <a
-                  className="source-link"
-                  href={source.href}
-                  key={source.href}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <span>
-                    <small>{source.type}</small>
-                    <strong>{source.label}</strong>
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
-              ))}
+            <section id="sources" aria-labelledby="sources-title" tabIndex={-1} className="mt-14 scroll-mt-24 space-y-3 outline-none">
+              <h2 id="sources-title" className="text-[1rem] font-semibold leading-[1.3] text-(--ws-ink)">Sources and further reading</h2>
+              <ul className="-mx-3">
+                {lesson.sources.map((source) => (
+                  <li key={source.href}>
+                    <a
+                      className="group flex items-center gap-4 rounded-2xl px-3 py-3 transition-colors duration-150 hover:bg-(--ws-inset)"
+                      href={source.href}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[0.6875rem] font-medium uppercase tracking-[0.05em] text-zinc-400">{source.type}</span>
+                        <span className="mt-0.5 block truncate text-[0.875rem] text-(--ws-ink)">{source.label}</span>
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </span>
+                      <ArrowUpRight size={15} strokeWidth={1.75} className="shrink-0 text-zinc-300 transition-colors group-hover:text-(--ws-ink)" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
-          <ChapterStars lessonSlug={lesson.slug} initial={chapterStars} />
+          <div className="mt-12">
+            <ChapterStars lessonSlug={lesson.slug} initial={chapterStars} />
+          </div>
 
-          <section
-            className="rail-card reader-feedback"
-            aria-labelledby="feedback-heading"
-          >
-            <h2 id="feedback-heading">Was this lesson useful?</h2>
-            <div className="feedback-actions">
-              <button
-                type="button"
-                className="feedback-choice"
-                onClick={() => void sendFeedback("up")}
-                disabled={feedbackPending}
-                aria-pressed={feedback === "up"}
-              >
-                <ThumbsUp size={16} aria-hidden="true" /> Yes
-              </button>
-              <button
-                type="button"
-                className="feedback-choice"
-                onClick={() => void sendFeedback("down")}
-                disabled={feedbackPending}
-                aria-pressed={feedback === "down"}
-              >
-                <ThumbsDown size={16} aria-hidden="true" /> Not yet
-              </button>
+          <section aria-labelledby="feedback-heading" className={cn(surfaceClass, "mt-4 rounded-3xl p-5 sm:p-6")}>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <h2 id="feedback-heading" className="text-[0.9375rem] font-semibold text-(--ws-ink)">Was this lesson useful?</h2>
+                <p className="text-[0.8125rem] text-(--ws-muted)" role="status">
+                  {feedbackPending ? "Saving feedback…" : feedbackMessage || "Your answer helps editors decide what to improve next."}
+                </p>
+              </div>
+              <div className="flex gap-1.5">
+                <ToggleChoice pressed={feedback === "up"} disabled={feedbackPending} onClick={() => void sendFeedback("up")}>
+                  <ThumbsUp size={14} strokeWidth={1.75} aria-hidden="true" /> Yes
+                </ToggleChoice>
+                <ToggleChoice pressed={feedback === "down"} disabled={feedbackPending} onClick={() => void sendFeedback("down")}>
+                  <ThumbsDown size={14} strokeWidth={1.75} aria-hidden="true" /> Not yet
+                </ToggleChoice>
+              </div>
             </div>
-            <div className="reader-feedback-status" role="status">
-              {feedbackPending ? "Saving feedback…" : feedbackMessage}
-            </div>
-            {feedbackNeedsSignIn && <GoogleSignInButton />}
+            {feedbackNeedsSignIn && <div className="mt-4"><GoogleSignInButton /></div>}
           </section>
         </article>
 
         {experimentVariant && (
-          <aside className="reader-rail" aria-label="About this lesson">
-            {experimentVariant && (
-              <details className="rail-card reader-experiment">
-                <summary>About this lesson version</summary>
-                <p>
-                  You’re reading one version of an explanation. Quick check
-                  responses help compare how well the versions teach the
-                  concept.
-                </p>
-              </details>
-            )}
-          </aside>
+          <details className={cn(surfaceClass, "group mt-4 rounded-2xl px-5 py-3.5 text-[0.8125rem]")}>
+            <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-(--ws-ink) [&::-webkit-details-marker]:hidden">
+              About this lesson version
+              <ChevronRight size={14} strokeWidth={1.75} className="text-zinc-400 transition-transform duration-200 ease-out group-open:rotate-90" aria-hidden="true" />
+            </summary>
+            <p className="mt-2 max-w-[60ch] leading-[1.55] text-(--ws-muted)">
+              You’re reading one version of an explanation. Quick check responses help compare how well the versions teach the concept.
+            </p>
+          </details>
         )}
-      </div>
 
-      <section className="chapter-finish" aria-label="Reading progress">
-        <div className="chapter-finish-copy">
-          <strong role="status">
-            {completed ? "Chapter read" : "Finished this chapter?"}
-          </strong>
-          <span>
-            {completed
-              ? "Your reading progress is saved on this device."
-              : "Mark it as read to keep track of your progress."}
-          </span>
-        </div>
-        <button
-          className="chapter-done"
-          type="button"
-          aria-pressed={completed}
-          onClick={() =>
-            completed
-              ? markChapterIncomplete(chapterId)
-              : markChapterCompleted(chapterId)
-          }
-        >
-          <BookOpenCheck size={16} aria-hidden="true" />
-          {completed ? "Read · Undo" : "Mark as read"}
-        </button>
-      </section>
-      <nav className="chapter-pagination" aria-label="Continue learning">
-        <Link to="/lessons/$slug" params={{ slug: subjectSlug }}>
-          <ArrowLeft size={14} aria-hidden="true" /> Course overview
-        </Link>
-        {nextChapter ? (
-          <Link
-            className="chapter-next"
-            to="/lessons/$slug"
-            params={{ slug: nextChapter.slug }}
+        <section aria-label="Reading progress" className="mt-12 flex flex-wrap items-center gap-4 border-t border-(--ws-rule) pt-8">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="text-[0.9375rem] font-semibold text-(--ws-ink)" role="status">
+              {completed ? "Chapter read" : "Finished this chapter?"}
+            </p>
+            <p className="text-[0.8125rem] text-(--ws-muted)">
+              {completed ? "Your reading progress is saved on this device." : "Mark it as read to keep track of your progress."}
+            </p>
+          </div>
+          <button
+            className={completed ? buttonClass.secondary : buttonClass.primary}
+            type="button"
+            aria-pressed={completed}
+            onClick={() => (completed ? markChapterIncomplete(chapterId) : markChapterCompleted(chapterId))}
           >
-            <span>
-              <small>Next chapter</small>
-              <strong>{nextChapter.title}</strong>
-            </span>
-            <ArrowRight size={16} aria-hidden="true" />
+            {completed ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : <BookOpenCheck size={14} strokeWidth={1.75} aria-hidden="true" />}
+            {completed ? "Read · Undo" : "Mark as read"}
+          </button>
+        </section>
+
+        <nav aria-label="Continue learning" className="mt-6 grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-stretch">
+          <Link to="/lessons/$slug" params={{ slug: subjectSlug }} className={cn(buttonClass.ghost, "h-auto justify-start self-center")}>
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" /> Course overview
           </Link>
-        ) : (
-          <span className="chapter-end">
-            You’ve reached the end of this course.
-          </span>
-        )}
-      </nav>
+          {nextChapter ? (
+            <Link
+              to="/lessons/$slug"
+              params={{ slug: nextChapter.slug }}
+              className={cn(interactiveSurfaceClass, "group flex items-center gap-4 rounded-2xl px-5 py-4 sm:justify-self-end sm:min-w-[22rem]")}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.75rem] text-(--ws-muted)">Next chapter</span>
+                <span className="mt-0.5 block truncate text-[0.9375rem] font-medium text-(--ws-ink)">{nextChapter.title}</span>
+              </span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--ws-inset) text-(--ws-muted) transition-[background-color,color] duration-150 group-hover:bg-(--ws-action) group-hover:text-(--ws-action-ink)" aria-hidden="true">
+                <ArrowRight size={15} strokeWidth={1.75} />
+              </span>
+            </Link>
+          ) : (
+            <span className="self-center text-[0.8125rem] text-(--ws-muted) sm:justify-self-end">You’ve reached the end of this course.</span>
+          )}
+        </nav>
+      </div>
     </div>
+  );
+}
+
+function ToggleChoice({
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-medium transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] disabled:opacity-50",
+        pressed
+          ? "bg-(--ws-action) text-(--ws-action-ink) shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
+          : "bg-(--ws-surface) text-(--ws-subtle) shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.04)] hover:text-(--ws-ink)",
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -567,42 +553,28 @@ function QuickCheck({
   }
 
   return (
-    <section className="quiz-card" id={id} tabIndex={id ? -1 : undefined}>
-      <div className="quiz-overline">
-        <CircleHelp size={15} aria-hidden="true" /> Quick check
-      </div>
-      <h2>{prompt}</h2>
-      <details className="quiz-disclosure">
-        <summary>
-          <span className="quiz-show-label">Show answer</span>
-          <span className="quiz-hide-label">Hide answer</span>
+    <section
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className={cn(surfaceClass, "my-8 scroll-mt-24 rounded-3xl p-5 outline-none sm:p-6")}
+    >
+      <p className="flex items-center gap-1.5 text-[0.75rem] font-medium text-(--ws-muted)">
+        <CircleHelp size={14} strokeWidth={1.75} aria-hidden="true" /> Quick check
+      </p>
+      <h2 className="mt-2 text-balance text-[1.0625rem] font-semibold leading-[1.35] text-(--ws-ink)">{prompt}</h2>
+      <details className="group mt-4">
+        <summary className={cn(buttonClass.secondary, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+          <span className="group-open:hidden">Show answer</span>
+          <span className="hidden group-open:inline">Hide answer</span>
         </summary>
-        <p>{answer}</p>
-        <div
-          className="feedback-actions"
-          role="group"
-          aria-label="How clear is this explanation?"
-        >
-          <button
-            type="button"
-            className="feedback-choice"
-            aria-pressed={outcome === "understood"}
-            onClick={() => recordOutcome("understood")}
-          >
-            I can explain it
-          </button>
-          <button
-            type="button"
-            className="feedback-choice"
-            aria-pressed={outcome === "fuzzy"}
-            onClick={() => recordOutcome("fuzzy")}
-          >
-            Still unclear
-          </button>
+        <div className="mt-4 space-y-4 border-t border-(--ws-rule) pt-4">
+          <p className="max-w-[62ch] text-pretty text-[0.9375rem] leading-[1.65] text-(--ws-subtle)">{answer}</p>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="How clear is this explanation?">
+            <ToggleChoice pressed={outcome === "understood"} onClick={() => recordOutcome("understood")}>I can explain it</ToggleChoice>
+            <ToggleChoice pressed={outcome === "fuzzy"} onClick={() => recordOutcome("fuzzy")}>Still unclear</ToggleChoice>
+          </div>
+          {outcome && <p role="status" className="text-[0.8125rem] text-(--ws-muted)">Thanks for checking your understanding.</p>}
         </div>
-        {outcome && (
-          <p role="status">Thanks for checking your understanding.</p>
-        )}
       </details>
     </section>
   );
