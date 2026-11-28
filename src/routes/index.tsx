@@ -58,26 +58,41 @@ function Home() {
         <section className="home-hero" aria-labelledby="home-title">
           <div className="site-frame home-hero-layout">
             <div className="home-hero-copy">
-              <p className="home-kicker">A study library, built together.</p>
-              <h1 id="home-title">A clearer way<br />to <span>understand.</span></h1>
-              <p className="home-intro">Explore your subject, one chapter at a time. Learn from sourced explanations—and help make them clearer for the next student.</p>
-              <div className="home-hero-actions">
-                <a className="button-primary" href="#library">Find your subject <ArrowRight size={16} absoluteStrokeWidth aria-hidden="true" /></a>
+              <h1 id="home-title" className="hero-stagger-1">A clearer way<br />to <span>understand.</span></h1>
+              <p className="home-intro hero-stagger-2">Explore your subject, one chapter at a time. Learn from sourced explanations and help make them clearer for the next student.</p>
+              <div className="home-hero-actions hero-stagger-3">
+                <a className="button-primary" href="#library">
+                  <span>Find your subject</span>
+                  <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                </a>
                 <a className="home-about-link" href="#how-it-works">How it works</a>
               </div>
-              <p className="home-reading-note">Read without an account. Sign in when you want to contribute.</p>
+              <p className="home-reading-note hero-stagger-3">Read without an account. Sign in when you want to contribute.</p>
             </div>
-            {subjects.length > 0 && <aside className="home-course-preview" aria-label="Available subjects">
-              <div className="home-preview-heading"><span>On the bookshelf</span><span>{subjects.length} subjects</span></div>
-              {subjects.slice(0, 3).map((subject, index) => {
-                const count = lessons.filter((lesson) => lesson.subject === subject).length
-                return <Link key={subject} to="/lessons/$slug" params={{ slug: subject.toLowerCase().replace(/[^a-z0-9]+/g, '-') }} className="home-preview-course">
-                  <span className="home-course-number">{String(index + 1).padStart(2, '0')}</span>
-                  <span><strong>{subject}</strong><small>{count} {count === 1 ? 'chapter' : 'chapters'}</small></span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-              })}
-              <a className="home-preview-all" href="#library">View the library <ArrowRight size={14} aria-hidden="true" /></a>
+            {subjects.length > 0 && <aside className="home-course-preview hero-stagger-2" aria-label="Available subjects">
+              <div className="home-preview-heading">
+                <span>On the bookshelf</span>
+                <span className="home-preview-count">{subjects.length} {subjects.length === 1 ? 'subject' : 'subjects'}</span>
+              </div>
+              <div className="home-preview-list">
+                {subjects.slice(0, 3).map((subject, index) => {
+                  const count = lessons.filter((lesson) => lesson.subject === subject).length
+                  const SubjectIcon = subjectIcons.get(subject) ?? BookOpen
+                  return <Link key={subject} to="/lessons/$slug" params={{ slug: subject.toLowerCase().replace(/[^a-z0-9]+/g, '-') }} className="home-preview-course">
+                    <span className="home-course-icon" aria-hidden="true"><SubjectIcon size={15} strokeWidth={1.6} /></span>
+                    <span className="home-course-info">
+                      <strong>{subject}</strong>
+                      <small>{count} {count === 1 ? 'chapter' : 'chapters'}</small>
+                    </span>
+                    <span className="home-course-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                    <ArrowUpRight className="home-course-arrow" size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </Link>
+                })}
+              </div>
+              <a className="home-preview-all" href="#library">
+                <span>View the library</span>
+                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+              </a>
             </aside>}
           </div>
         </section>
@@ -86,9 +101,16 @@ function Home() {
 
         <section id="library" className="site-frame home-library" aria-labelledby="library-title" tabIndex={-1}>
           <div className="home-library-heading">
-            <div><p className="home-kicker">The library</p><h2 id="library-title">What are you studying?</h2></div>
+            <div>
+              <h2 id="library-title">What are you studying?</h2>
+              <p className="library-results" role="status">
+                <span>{visibleSubjects.length} {visibleSubjects.length === 1 ? 'subject' : 'subjects'}</span>
+                <span aria-hidden="true">,</span>
+                <span>{visibleLessons.length} {visibleLessons.length === 1 ? 'chapter' : 'chapters'}{query ? ' matching your search' : ' to explore'}</span>
+              </p>
+            </div>
             <label className="library-search">
-              <Search size={17} aria-hidden="true" />
+              <Search size={16} strokeWidth={1.75} aria-hidden="true" />
               <input ref={searchInput} type="search" aria-label="Search subjects and chapters" placeholder="Search subjects or chapters" value={search} onChange={(event) => updateLibrarySearch({ ...librarySearch, q: event.target.value || undefined })} />
             </label>
           </div>
@@ -99,7 +121,6 @@ function Home() {
               <button key={subject} type="button" aria-pressed={activeSubject === subject} onClick={() => updateLibrarySearch({ ...librarySearch, subject })}>{subject}</button>
             ))}
           </div>
-          <p className="library-results" role="status">{visibleSubjects.length} {visibleSubjects.length === 1 ? 'subject' : 'subjects'} · {visibleLessons.length} {visibleLessons.length === 1 ? 'chapter' : 'chapters'}{query ? ' matching your search' : ' to explore'}</p>
 
           <ul className="lesson-index">
             {visibleSubjects.map((subject) => {
@@ -122,9 +143,18 @@ function Home() {
           <section id="how-it-works" aria-labelledby="workflow-title">
             <h2 id="workflow-title">How it works</h2>
             <ol className="study-steps">
-              <li><BookOpen size={18} aria-hidden="true" /><div><strong>Read a lesson</strong><p>Follow the sources and try a quick check.</p></div></li>
-              <li><MessageSquare size={18} aria-hidden="true" /><div><strong>Share feedback</strong><p>Tell us whether the explanation helped.</p></div></li>
-              <li><GitPullRequest size={18} aria-hidden="true" /><div><strong>Suggest an edit</strong><p>Propose a rewrite, example, or illustration for editors to review.</p></div></li>
+              <li>
+                <span className="study-step-badge" aria-hidden="true"><BookOpen size={16} strokeWidth={1.75} /></span>
+                <div><strong>Read a lesson</strong><p>Follow the sources and try a quick check.</p></div>
+              </li>
+              <li>
+                <span className="study-step-badge" aria-hidden="true"><MessageSquare size={16} strokeWidth={1.75} /></span>
+                <div><strong>Share feedback</strong><p>Tell us whether the explanation helped.</p></div>
+              </li>
+              <li>
+                <span className="study-step-badge" aria-hidden="true"><GitPullRequest size={16} strokeWidth={1.75} /></span>
+                <div><strong>Suggest an edit</strong><p>Propose a rewrite, example, or illustration for editors to review.</p></div>
+              </li>
             </ol>
           </section>
           <section id="contributors" aria-labelledby="contributors-title">
@@ -135,13 +165,16 @@ function Home() {
                   <li className="contributor-row" key={`${entry.rank_position}-${entry.display_name}`}>
                     <span className="rank">#{entry.rank_position}</span>
                     {entry.avatar_url && <img className="contributor-avatar" src={entry.avatar_url} alt="" />}
-                    <span className="contributor-name">{entry.display_name}<small>{entry.accepted_suggestions} accepted · {entry.reviews_completed} reviewed</small></span>
+                    <span className="contributor-name">{entry.display_name}<small>{entry.accepted_suggestions} accepted, {entry.reviews_completed} reviewed</small></span>
                     <span className="contributor-score">{entry.points} pts</span>
                   </li>
                 ))}
               </ol>
             )}
-            <Link className="home-text-link" to="/review">Visit the editor desk <ArrowUpRight size={15} aria-hidden="true" /></Link>
+            <Link className="home-text-link" to="/review">
+              <span>Visit the editor desk</span>
+              <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+            </Link>
           </section>
         </div>
       </main>
