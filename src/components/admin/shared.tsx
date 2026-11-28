@@ -103,34 +103,7 @@ export function PageHeader({ title, description, children }: { title: string; de
   );
 }
 
-const press =
-  "transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0";
-
-export const buttonClass = {
-  primary: cn(
-    "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-900 pl-3 pr-3.5 text-[0.8125rem] font-medium text-white shadow-[0_1px_2px_rgb(0_0_0/0.12),inset_0_1px_0_rgb(255_255_255/0.08)] hover:bg-zinc-800",
-    press,
-  ),
-  secondary: cn(
-    "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200 bg-white pl-3 pr-3.5 text-[0.8125rem] font-medium text-zinc-700 shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-zinc-300 hover:text-zinc-900",
-    press,
-  ),
-  danger: cn(
-    "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200 bg-white pl-3 pr-3.5 text-[0.8125rem] font-medium text-rose-700 shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-rose-200 hover:bg-rose-50",
-    press,
-  ),
-  ghost: cn(
-    "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[0.8125rem] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
-    press,
-  ),
-  icon: cn(
-    "inline-flex size-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900",
-    press,
-  ),
-};
-
-export const inputClass =
-  "h-8 rounded-full border border-zinc-200 bg-white px-3.5 text-base text-zinc-900 outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-zinc-400 hover:border-zinc-300 focus:border-zinc-400 focus:ring-[3px] focus:ring-zinc-900/8 sm:text-[0.8125rem]";
+export { buttonClass, inputClass } from "#/components/ui/tokens";
 
 /** Open settings-style section: heading + description, then content. No card. */
 export function Section({ title, description, children, className }: { title: string; description?: string; children: ReactNode; className?: string }) {
