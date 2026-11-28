@@ -20,6 +20,7 @@ export const Route = createFileRoute('/auth')({
 function AuthPage() {
   const search = Route.useSearch()
   const [mode, setMode] = useState<Mode>(search.mode)
+  const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -61,6 +62,8 @@ function AuthPage() {
     const client = createSupabaseBrowserClient()
     if (!client || busy) return
     setMessage(''); setError('')
+    const name = username.trim()
+    if (mode === 'sign-up' && (name.length < 2 || name.length > 40 || /[\u0000-\u001f\u007f]/.test(name))) { setError('Choose a username between 2 and 40 characters.'); return }
     if ((mode === 'sign-up' || mode === 'recovery') && password !== confirmation) { setError('The passwords don’t match.'); return }
     setBusy(true)
     try {
@@ -69,7 +72,7 @@ function AuthPage() {
         if (error) throw error
         setMessage('If an account exists for this email, a reset link is on its way. Open it in this browser.')
       } else if (mode === 'sign-up') {
-        const { data, error } = await client.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: callback() } })
+        const { data, error } = await client.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: callback(), data: { username: name, full_name: name } } })
         if (error) throw error
         setPassword(''); setConfirmation('')
         if (data.session) window.location.replace(search.next)
@@ -108,6 +111,7 @@ function AuthPage() {
       <p>{mode === 'sign-up' ? 'Save your profile and help improve the library.' : mode === 'forgot' ? 'We’ll email you a link to choose a new password.' : mode === 'recovery' ? 'Choose a password you haven’t used before.' : 'Sign in to contribute to the library.'}</p>
       {!isSupabaseConfigured && <p className="auth-notice" role="status">Account access is not connected yet. You can still explore the library.</p>}
       <form onSubmit={submit}>
+        {mode === 'sign-up' && <><label htmlFor="auth-username">Username</label><input id="auth-username" type="text" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required minLength={2} maxLength={40} disabled={busy} /><small>Shown on your profile, patches and the leaderboard.</small></>}
         {mode !== 'recovery' && <><label htmlFor="auth-email">Email</label><input id="auth-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={254} disabled={busy} /></>}
         {mode !== 'forgot' && <><label htmlFor="auth-password">{mode === 'recovery' ? 'New password' : 'Password'}</label><input id="auth-password" type="password" autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={mode === 'sign-in' ? 1 : 8} maxLength={128} disabled={busy} />{mode !== 'sign-in' && <small>At least 8 characters.</small>}</>}
         {(mode === 'sign-up' || mode === 'recovery') && <><label htmlFor="auth-confirm">Confirm password</label><input id="auth-confirm" type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required minLength={8} maxLength={128} disabled={busy} /></>}

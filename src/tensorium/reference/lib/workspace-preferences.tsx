@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { mockUser } from '../data/mock'
+import { getMyProfile } from '#/lib/profile.functions'
 
 const initialPreferences = {
   displayName: mockUser.name,
@@ -58,8 +59,20 @@ export function WorkspacePreferencesProvider({ children }: { children: React.Rea
       if (event.key === BOOKMARKS_KEY) readBookmarks(event.newValue)
     }
 
+    // Signed-in readers see their account name, not the local placeholder.
+    let cancelled = false
+    getMyProfile()
+      .then((result) => {
+        const name = result.status === 'ready' ? result.profile?.display_name?.trim() : ''
+        if (!cancelled && name) setPreferences((current) => ({ ...current, displayName: name }))
+      })
+      .catch(() => {})
+
     window.addEventListener('storage', syncBookmarks)
-    return () => window.removeEventListener('storage', syncBookmarks)
+    return () => {
+      cancelled = true
+      window.removeEventListener('storage', syncBookmarks)
+    }
   }, [])
 
   function savePreferences(next: Preferences) {
