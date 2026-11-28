@@ -43,7 +43,7 @@ import { blockKey, type ServedEdit } from "../lib/content-rollout";
 import { lessons as starterLessons } from "../data/lessons";
 import { CommunityEdit } from "../components/community-edit";
 import { ChapterStars } from "../components/chapter-stars";
-import { getChapterStars } from "#/lib/chapter-stars.functions";
+import { getChapterStars, type ChapterStarSummary } from "#/lib/chapter-stars.functions";
 
 export const Route = createFileRoute("/lessons/$slug")({
   validateSearch: validateLibrarySearch,
@@ -127,6 +127,7 @@ function LessonPage() {
         lesson={lesson}
         embedded
         rollout={rollout}
+        chapterStars={chapterStars}
       />
     </ReferenceWorkspace>
   );
@@ -136,10 +137,12 @@ function LessonReader({
   lesson,
   embedded = false,
   rollout,
+  chapterStars,
 }: {
   lesson: Lesson;
   embedded?: boolean;
   rollout: { edits: ServedEdit[]; submissions: boolean; version: string };
+  chapterStars: ChapterStarSummary;
 }) {
   const { isChapterCompleted, markChapterCompleted, markChapterIncomplete } =
     useProgress();
