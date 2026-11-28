@@ -82,6 +82,19 @@ async function recordExposure(
   } catch {}
 }
 
+async function getRolloutOverrides(ids: string[]) {
+  const admin = adminClient();
+  const map = new Map<string, number>();
+  if (!admin || !ids.length) return map;
+  const { data, error } = await admin
+    .from("content_edit_rollout_overrides")
+    .select("edit_id, percent")
+    .in("edit_id", ids);
+  if (!error)
+    for (const row of data ?? []) map.set(row.edit_id as string, Number(row.percent));
+  return map;
+}
+
 export const getReaderContentEdits = createServerFn({ method: "GET" })
   .validator(validSlug)
   .handler(async ({ data: slug }) => {
@@ -113,6 +126,9 @@ export const getReaderContentEdits = createServerFn({ method: "GET" })
     });
     if (error || !Array.isArray(data) || !data.length) return result;
 
+    const overrides = await getRolloutOverrides(
+      data.filter((edit) => edit.status === "trial").map((edit) => edit.id as string),
+    );
     const exposures: Promise<unknown>[] = [];
     for (const edit of data) {
       const block = catalog.blocks.find(
@@ -130,11 +146,13 @@ export const getReaderContentEdits = createServerFn({ method: "GET" })
 
       if (edit.status === "trial") {
         if (!userId) continue;
-        const percent = rolloutPercent(
-          Number(edit.positive ?? 0),
-          Number(edit.negative ?? 0),
-          flags.policy,
-        );
+        const percent =
+          overrides.get(edit.id) ??
+          rolloutPercent(
+            Number(edit.positive ?? 0),
+            Number(edit.negative ?? 0),
+            flags.policy,
+          );
         if (readerBucket(userId, edit.id) >= percent) continue;
       }
 
@@ -376,6 +394,8 @@ export type AdminPatchRow = {
   positive: number;
   negative: number;
   audience: number;
+  /** Manual audience set by an admin, or null when computed from feedback. */
+  audienceOverride: number | null;
 };
 
 export type AdminAccountRow = {
@@ -414,26 +434,32 @@ export const getAdminDashboardData = createServerFn({ method: "GET" }).handler(
         .maybeSingle(),
     ]);
 
+    const overrides = await getRolloutOverrides(
+      ((patchesResult.data as Array<{ id: string }>) ?? []).map((row) => row.id),
+    );
+
     const autonomousDb = Boolean(
       (settingResult.data?.value as { enabled?: boolean } | null)?.enabled,
     );
 
     const patches: AdminPatchRow[] = (
-      (patchesResult.data as Array<Omit<AdminPatchRow, "audience">>) ?? []
+      (patchesResult.data as Array<Omit<AdminPatchRow, "audience" | "audienceOverride">>) ?? []
     ).map((row) => {
       const pos = Number(row.positive ?? 0);
       const neg = Number(row.negative ?? 0);
+      const audienceOverride = overrides.get(row.id) ?? null;
       const audience =
         row.status === "published"
           ? flags.policy.maxPercent
           : row.status === "trial"
-            ? rolloutPercent(pos, neg, flags.policy)
+            ? (audienceOverride ?? rolloutPercent(pos, neg, flags.policy))
             : 0;
       return {
         ...row,
         positive: pos,
         negative: neg,
         audience,
+        audienceOverride,
       };
     });
 
@@ -509,3 +535,41 @@ export const runAutonomousCycle = createServerFn({ method: "POST" }).handler(
     };
   },
 );
+
+export const setPatchRollout = createServerFn({ method: "POST" })
+  .validator((input: { id: string; percent: number | null }) => {
+    validId(input.id);
+    if (
+      input.percent !== null &&
+      (typeof input.percent !== "number" ||
+        !Number.isFinite(input.percent) ||
+        input.percent < 0 ||
+        input.percent > 100)
+    )
+      throw new Error("Invalid percentage");
+    return {
+      id: input.id,
+      percent: input.percent === null ? null : Math.round(input.percent * 100) / 100,
+    };
+  })
+  .handler(async ({ data }) => {
+    const { client, userId } = await reader();
+    if (!client || !userId) return { status: "sign-in" as const };
+    const { data: isAdmin } = await client.rpc("is_admin");
+    if (!isAdmin) return { status: "forbidden" as const };
+    const admin = adminClient();
+    if (!admin) return { status: "not-configured" as const };
+    const { error } =
+      data.percent === null
+        ? await admin.from("content_edit_rollout_overrides").delete().eq("edit_id", data.id)
+        : await admin.from("content_edit_rollout_overrides").upsert(
+            {
+              edit_id: data.id,
+              percent: data.percent,
+              updated_by: userId,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "edit_id" },
+          );
+    return { status: error ? ("error" as const) : ("saved" as const) };
+  });
