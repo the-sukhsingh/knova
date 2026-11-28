@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { IconRotateCcw } from '../ui/icons'
 import { cn } from '../../lib/utils'
+import { trackLearningEvent } from '#/lib/flagsmith-client'
 
 export interface SelfCheckProps {
   id?: string
@@ -37,7 +38,10 @@ export function SelfCheck({
       className="my-8 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 sm:p-6 shadow-xs font-sans not-prose"
       onSubmit={(event) => {
         event.preventDefault()
-        if (selected !== null) setChecked(true)
+        if (selected === null) return
+        setChecked(true)
+        // Experiment metric: fires on the reader's first answer to a quick check.
+        void trackLearningEvent(selected === correctIndex ? 'comprehension_passed' : 'comprehension_needs_help')
       }}
     >
       <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-3">

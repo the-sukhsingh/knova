@@ -45,6 +45,8 @@ import { CommunityEdit } from "../components/community-edit";
 import { ChapterStars } from "../components/chapter-stars";
 import { getChapterStars, type ChapterStarSummary } from "#/lib/chapter-stars.functions";
 
+const EXPLANATION_EXPERIMENT_CHAPTER = "architecture-and-registers";
+
 export const Route = createFileRoute("/lessons/$slug")({
   validateSearch: validateLibrarySearch,
   loader: async ({ params }) => {
@@ -162,6 +164,25 @@ function LessonReader({
   const [experimentVariant, setExperimentVariant] = useState<string | null>(
     null,
   );
+  // Track 01 experiment: Flagsmith splits readers of this chapter between the original
+  // opening paragraph and the community rewrite. Metric: comprehension_passed.
+  const [explanationVariant, setExplanationVariant] = useState<string | null>(null);
+  useEffect(() => {
+    if (lesson.slug !== EXPLANATION_EXPERIMENT_CHAPTER) return;
+    let cancelled = false;
+    void (async () => {
+      const supabase = createSupabaseBrowserClient();
+      const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+      const client = await initializeFlagsmith(data.session?.user.id);
+      if (cancelled || !client) return;
+      const assignment = client.getExperimentFlag("explanation_variant");
+      if (assignment) setExplanationVariant(String(assignment.value || "original"));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [lesson.slug]);
+  const servedEdits = explanationVariant === "original" ? [] : rollout.edits;
 
   useEffect(() => {
     if (!lesson?.experiment) return;
@@ -287,7 +308,7 @@ function LessonReader({
                 <div className="ws-frame">
                   <div className="ws-reader">
                     <DocumentCompiler
-                      edits={rollout.edits}
+                      edits={servedEdits}
                       source={fullChapter.source}
                       decoders={fullChapter.decoders}
                       chapterTitle={fullChapter.title}
