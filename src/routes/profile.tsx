@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, BookOpenCheck, Check, CircleHelp, Save, ShieldCheck } from 'lucide-react'
-import { GoogleSignInButton } from '#/components/google-sign-in-button'
-import { MobileNav } from '#/components/mobile-nav'
+import { createFileRoute } from '@tanstack/react-router'
+import { Check, CircleHelp, ShieldCheck } from 'lucide-react'
+import { SiteFooter, SiteHeader } from '#/components/site-header'
+import { Section, SettingRow, Switch } from '#/components/admin/shared'
+import { buttonClass, inputClass } from '#/components/ui/tokens'
+import { cn } from '#/lib/utils'
 import { getMyProfile, updateMyProfile } from '#/lib/profile.functions'
 
 export const Route = createFileRoute('/profile')({
@@ -39,34 +41,79 @@ function ProfilePage() {
   }
 
   return (
-    <main className="site-frame profile-page">
-      <header className="topbar commonroom-header">
-        <Link to="/" className="brand" aria-label="Commonroom home"><span className="brand-mark"><BookOpenCheck size={17} strokeWidth={1.8} /></span><span>commonroom</span></Link>
-        <nav className="main-nav" aria-label="Main navigation"><Link to="/">Library</Link><Link to="/review">Editor desk</Link><Link to="/profile" className="nav-active">Profile</Link></nav>
-        <div className="top-actions"><MobileNav /><GoogleSignInButton /></div>
-      </header>
+    <div className="min-h-dvh bg-white text-zinc-900 antialiased">
+      <SiteHeader active="profile" />
+      <main className="mx-auto w-full max-w-[44rem] space-y-12 px-5 pb-20 pt-12 sm:px-8">
+        <div className="space-y-2">
+          <h1 className="text-balance text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.025em] sm:text-[2rem]">Profile</h1>
+          <p className="max-w-[58ch] text-pretty text-[0.9375rem] leading-[1.6] text-zinc-500">
+            Your display name appears beside lessons you help publish. The leaderboard is optional and stays off until you turn it on.
+          </p>
+        </div>
 
-      <section className="profile-panel">
-        <div className="eyebrow"><span className="eyebrow-dot" /> YOUR COMMONROOM PROFILE</div>
-        <h1>Choose how you <em>show up.</em></h1>
-        <p>Your display name appears beside lessons you help publish. The leaderboard is optional and stays off until you turn it on.</p>
+        {status !== 'ready' && (
+          <div className="flex items-start gap-3 rounded-2xl bg-zinc-50 px-4 py-3.5 text-[0.875rem] text-zinc-600 shadow-[0_0_0_1px_rgb(0_0_0/0.05)]">
+            <CircleHelp size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-zinc-400" aria-hidden="true" />
+            <span>
+              {status === 'not-configured'
+                ? 'Connect Supabase to save profile settings.'
+                : status === 'sign-in-required'
+                  ? 'Sign in before editing your profile.'
+                  : 'We couldn’t load your profile. Try signing in again.'}
+            </span>
+          </div>
+        )}
 
-        {status === 'not-configured' && <div className="profile-state"><CircleHelp size={20} /><span>Connect Supabase to save profile settings.</span></div>}
-        {status === 'sign-in-required' && <div className="profile-state"><CircleHelp size={20} /><span>Sign in before editing your profile.</span></div>}
-        {status === 'error' && <div className="profile-state"><CircleHelp size={20} /><span>We couldn’t load your profile. Try signing in again.</span></div>}
+        {status === 'ready' && (
+          <form onSubmit={saveProfile} className="space-y-12">
+            <Section title="Identity" description="How other readers and editors see you.">
+              <div className="space-y-2">
+                <label htmlFor="display-name" className="text-[0.8125rem] font-medium text-zinc-900">Display name</label>
+                <input
+                  id="display-name"
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  minLength={2}
+                  maxLength={40}
+                  required
+                  autoComplete="nickname"
+                  className={cn(inputClass, 'h-10 w-full px-4 sm:max-w-sm sm:text-[0.875rem]')}
+                />
+                <p className="text-[0.75rem] text-zinc-500">2 to 40 characters.</p>
+              </div>
+            </Section>
 
-        {status === 'ready' && <form className="profile-form" onSubmit={saveProfile}>
-          <label htmlFor="display-name">Display name</label>
-          <input id="display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} minLength={2} maxLength={40} required autoComplete="nickname" />
-          <label className="profile-opt-in"><input type="checkbox" checked={leaderboardOptIn} onChange={(event) => setLeaderboardOptIn(event.target.checked)} /><span><strong>Show me on the weekly leaderboard</strong><small>When enabled, your display name, points, and public avatar are visible to everyone. Turn this off any time.</small></span></label>
-          <div className="profile-privacy"><ShieldCheck size={16} /> If you opt out, your published lessons are credited as “Community contributor.”</div>
-          <button type="submit" className="button-primary" disabled={saving}>{saving ? 'Saving…' : 'Save profile'} {saving ? null : <Save size={15} />}</button>
-        </form>}
+            <Section title="Privacy" description="Control what appears on public pages.">
+              <div>
+                <SettingRow
+                  label="Show me on the weekly leaderboard"
+                  description="Your display name, points and public avatar become visible to everyone. Turn this off any time."
+                >
+                  <Switch checked={leaderboardOptIn} onChange={() => setLeaderboardOptIn(!leaderboardOptIn)} label="Show me on the weekly leaderboard" />
+                </SettingRow>
+                <SettingRow
+                  label="Lesson credits"
+                  description="If you opt out, your published lessons are credited as “Community contributor.”"
+                >
+                  <ShieldCheck size={16} strokeWidth={1.75} className="text-zinc-400" aria-hidden="true" />
+                </SettingRow>
+              </div>
+            </Section>
 
-        {message && <div className="profile-message" role="status"><Check size={15} /> {message}</div>}
-      </section>
-
-      <footer className="footer"><Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={17} /></span><span>commonroom<span className="brand-period">.</span></span></Link><span>Your name, your choice.</span><Link to="/" className="back-library"><ArrowLeft size={14} /> Back to library</Link></footer>
-    </main>
+            <div className="flex items-center gap-3 border-t border-zinc-200/70 pt-6">
+              <button type="submit" className={buttonClass.primary} disabled={saving}>
+                {saving ? 'Saving…' : 'Save profile'}
+              </button>
+              {message && (
+                <p className="inline-flex items-center gap-1.5 text-[0.8125rem] text-zinc-600" role="status">
+                  <Check size={14} strokeWidth={2} className="text-emerald-600" aria-hidden="true" /> {message}
+                </p>
+              )}
+            </div>
+          </form>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
   )
 }

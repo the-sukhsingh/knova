@@ -2,9 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUpRight,
-  BookOpenCheck,
   Check,
   CircleHelp,
   Clock3,
@@ -15,14 +13,13 @@ import {
   Trash2,
   ArrowUp,
 } from "lucide-react";
-import { GoogleSignInButton } from "#/components/google-sign-in-button";
-import { MobileNav } from "#/components/mobile-nav";
 import {
   getRevisionReviewQueue,
   reviewLessonSuggestion,
 } from "#/lib/review.functions";
 import { getContentEditQueue } from "../lib/content-edits.functions";
 import { ContentEditReview } from "../components/content-edit-review";
+import { SiteFooter, SiteHeader } from "#/components/site-header";
 
 type LessonSection =
   | { kind: "paragraph" | "heading" | "callout"; text: string }
@@ -153,44 +150,23 @@ function ReviewPage() {
   }
 
   return (
-    <main className="site-frame review-page">
-      <header className="topbar commonroom-header">
-        <Link to="/" className="brand" aria-label="Commonroom home">
-          <span className="brand-mark">
-            <BookOpenCheck size={17} strokeWidth={1.8} />
-          </span>
-          <span>commonroom</span>
-        </Link>
-        <nav className="main-nav" aria-label="Main navigation">
-          <Link to="/">Library</Link>
-          <Link to="/review" className="nav-active">
-            Editor desk
-          </Link>
-          <Link to="/profile">Profile</Link>
-        </nav>
-        <div className="top-actions">
-          <MobileNav />
-          <GoogleSignInButton />
-        </div>
-      </header>
-
-      <section className="review-heading">
-        <div className="eyebrow">
-          <span className="eyebrow-dot" /> THE EDITOR DESK
-        </div>
-        <h1>
-          Good ideas, <em>carefully tended.</em>
-        </h1>
-        <p>
-          Review anchored changes and start limited reader trials. Older
-          whole-lesson suggestions can still be reviewed below.
+    <div className="min-h-dvh bg-white text-zinc-900 antialiased">
+    <SiteHeader active="review" />
+    <main className="review-page mx-auto w-full max-w-[56rem] px-5 pb-20 pt-12 sm:px-8">
+      <section className="space-y-3 pb-8">
+        <p className="inline-flex h-7 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-[0.75rem] font-medium text-zinc-600 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+          <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" /> Editor desk
         </p>
-        <div className="review-policy">
-          <ShieldCheck size={16} /> Only reviewer accounts can see or decide
-          suggestions.
-        </div>
+        <h1 className="text-balance text-[2rem] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.5rem]">
+          Good ideas, <span className="text-zinc-400">carefully tended.</span>
+        </h1>
+        <p className="max-w-[58ch] text-pretty text-[1rem] leading-[1.6] text-zinc-500">
+          Review anchored changes and start limited reader trials. Older whole-lesson suggestions can still be reviewed below.
+        </p>
+        <p className="inline-flex items-center gap-1.5 text-[0.8125rem] text-zinc-500">
+          <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" /> Only reviewer accounts can see or decide suggestions.
+        </p>
       </section>
-
       <div
         className={
           message ? "review-message" : "review-message review-message-empty"
@@ -571,20 +547,8 @@ function ReviewPage() {
         </section>
       )}
 
-      <footer className="footer">
-        <Link to="/" className="brand">
-          <span className="brand-mark">
-            <BookOpenCheck size={17} />
-          </span>
-          <span>
-            commonroom<span className="brand-period">.</span>
-          </span>
-        </Link>
-        <span>Thoughtful review helps every note grow.</span>
-        <Link to="/" className="back-library">
-          <ArrowLeft size={14} /> Back to library
-        </Link>
-      </footer>
     </main>
+    <SiteFooter />
+    </div>
   );
 }
