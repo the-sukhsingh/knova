@@ -280,56 +280,6 @@ export const voteOnContentEdit = createServerFn({ method: "POST" })
     return { status: "saved" as const };
   });
 
-export const getContentEditQueue = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const { client, userId } = await reader();
-    if (!client) return { status: "not-configured" as const, edits: [] };
-    if (!userId) return { status: "sign-in" as const, edits: [] };
-    const { data: reviewer } = await client.rpc("is_reviewer");
-    if (!reviewer) return { status: "forbidden" as const, edits: [] };
-
-    const { data, error } = await client
-      .from("content_edits")
-      .select(
-        "id,lesson_slug,base_version,block_key,kind,original,replacement,status,created_at",
-      )
-      .neq("author_id", userId)
-      .in("status", ["submitted", "trial", "published", "paused"])
-      .order("created_at")
-      .limit(100);
-
-    const [flags, counts] = await Promise.all([
-      getExtendedContentFlags(userId),
-      data?.length
-        ? client.rpc("content_edit_counts", {
-            p_ids: data.map((item) => item.id),
-          })
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-
-    return {
-      status: error ? ("error" as const) : ("ready" as const),
-      edits: (data ?? []).map((item) => {
-        const votes = (counts?.data as Array<{ edit_id: string; positive: number; negative: number }> | null)?.find(
-          (row) => row.edit_id === item.id,
-        );
-        return {
-          ...item,
-          positive: Number(votes?.positive ?? 0),
-          negative: Number(votes?.negative ?? 0),
-          audience: rolloutPercent(
-            Number(votes?.positive ?? 0),
-            Number(votes?.negative ?? 0),
-            flags.policy,
-          ),
-          countsAvailable: Boolean(!counts?.error),
-          rolloutEnabled: flags.rollout,
-        };
-      }),
-    };
-  },
-);
-
 export const reviewContentEdit = createServerFn({ method: "POST" })
   .validator(
     (input: {

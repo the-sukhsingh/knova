@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as ReviewRouteImport } from './routes/review'
 import { Route as LessonsSlugRouteImport } from './routes/lessons.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -36,11 +35,6 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReviewRoute = ReviewRouteImport.update({
-  id: '/review',
-  path: '/review',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LessonsSlugRoute = LessonsSlugRouteImport.update({
   id: '/lessons/$slug',
   path: '/lessons/$slug',
@@ -52,7 +46,6 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/profile': typeof ProfileRoute
-  '/review': typeof ReviewRoute
   '/lessons/$slug': typeof LessonsSlugRoute
 }
 export interface FileRoutesByTo {
@@ -60,7 +53,6 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/profile': typeof ProfileRoute
-  '/review': typeof ReviewRoute
   '/lessons/$slug': typeof LessonsSlugRoute
 }
 export interface FileRoutesById {
@@ -69,23 +61,14 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/profile': typeof ProfileRoute
-  '/review': typeof ReviewRoute
   '/lessons/$slug': typeof LessonsSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    '/' | '/admin' | '/auth' | '/profile' | '/review' | '/lessons/$slug'
+  fullPaths: '/' | '/admin' | '/auth' | '/profile' | '/lessons/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/auth' | '/profile' | '/review' | '/lessons/$slug'
-  id:
-    | '__root__'
-    | '/'
-    | '/admin'
-    | '/auth'
-    | '/profile'
-    | '/review'
-    | '/lessons/$slug'
+  to: '/' | '/admin' | '/auth' | '/profile' | '/lessons/$slug'
+  id: '__root__' | '/' | '/admin' | '/auth' | '/profile' | '/lessons/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -93,7 +76,6 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   ProfileRoute: typeof ProfileRoute
-  ReviewRoute: typeof ReviewRoute
   LessonsSlugRoute: typeof LessonsSlugRoute
 }
 
@@ -127,13 +109,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/review': {
-      id: '/review'
-      path: '/review'
-      fullPath: '/review'
-      preLoaderRoute: typeof ReviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/lessons/$slug': {
       id: '/lessons/$slug'
       path: '/lessons/$slug'
@@ -149,7 +124,6 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   ProfileRoute: ProfileRoute,
-  ReviewRoute: ReviewRoute,
   LessonsSlugRoute: LessonsSlugRoute,
 }
 export const routeTree = rootRouteImport
