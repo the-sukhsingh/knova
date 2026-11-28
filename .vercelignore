@@ -1,0 +1,9 @@
+demo-video
+node_modules
+.output
+dist
+.agents
+.tanstack
+.vscode
+tests
+*.excalidraw
