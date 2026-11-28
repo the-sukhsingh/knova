@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.build/
+capture/raw/
+capture/*.png
+capture/*.log
+capture/*.txt
+renders/
+renders-*.txt
+evidence/stills*/
+evidence/contact*.png
+assets/*.wav
+.probe.mjs
