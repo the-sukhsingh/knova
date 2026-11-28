@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, ArrowUpRight, BookOpen, Cpu, Database, GitPullRequest, Globe, MessageSquare, Network, Search, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Plus, Search, X } from 'lucide-react'
 import { getContributorLeaderboard, getPublishedLessons } from '#/lib/learning.data.functions'
 import type { Lesson } from '#/data/lessons'
+import { DEFAULT_ROLLOUT_POLICY } from '#/lib/content-rollout'
 import { SiteFooter, SiteHeader } from '#/components/site-header'
 import { validateLibrarySearch, type LibrarySearch } from '#/lib/library-search'
 import { readReadingHistory, READING_HISTORY_KEY, COMPLETED_CHAPTERS_KEY } from '../lib/reading-history'
 import { cn } from '#/lib/utils'
-import { buttonClass, inputClass, interactiveSurfaceClass, largeButton, surfaceClass } from '#/components/ui/tokens'
 
 export const Route = createFileRoute('/')({
   validateSearch: validateLibrarySearch,
@@ -15,13 +15,23 @@ export const Route = createFileRoute('/')({
     const [{ lessons }, leaderboard] = await Promise.all([getPublishedLessons(), getContributorLeaderboard()])
     return { lessons, leaderboard }
   },
+  head: () => ({ meta: [{ title: 'Knova — course notes that readers make clearer' }] }),
   component: Home,
 })
 
-const subjectSlug = (subject: string) => subject.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
-// One-time entrance on first paint only; never on later interactions.
-const enter = 'animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none'
+// One entrance on first paint, nothing on later interactions.
+const rise = 'animate-in fade-in-0 slide-in-from-bottom-1.5 fill-mode-both duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none'
+
+const wrap = 'mx-auto w-full max-w-[68rem] px-5 sm:px-8'
+
+const descriptions: Record<string, string> = {
+  'Advanced Microprocessor': '8085 and 8086 architecture, timing diagrams, interrupts, and the support chips around them.',
+  'Web systems': 'How browsers, servers and caches cooperate to get a page onto your screen.',
+  Databases: 'Storage, indexes and queries, and the trade-offs behind each design.',
+  'Distributed systems': 'Replicas, consistency and coordination when one machine isn’t enough.',
+}
 
 function Home() {
   const { lessons, leaderboard } = Route.useLoaderData()
@@ -29,183 +39,183 @@ function Home() {
   const navigate = Route.useNavigate()
   const searchInput = useRef<HTMLInputElement>(null)
   const { subject: activeSubject, q: search = '' } = librarySearch
+
   function updateLibrarySearch(next: LibrarySearch) {
     void navigate({ search: next, replace: true, resetScroll: false, hash: true, hashScrollIntoView: false })
   }
-  const subjects = [...new Set(lessons.map((lesson) => lesson.subject))].sort()
+
+  const subjects = useMemo(() => [...new Set(lessons.map((lesson) => lesson.subject))].sort(), [lessons])
   const query = search.trim().toLowerCase()
-  const visibleLessons = lessons.filter((lesson) =>
-    (!activeSubject || lesson.subject === activeSubject) &&
-    `${lesson.title} ${lesson.subject} ${lesson.summary}`.toLowerCase().includes(query),
+  const visibleLessons = lessons.filter(
+    (lesson) =>
+      (!activeSubject || lesson.subject === activeSubject) &&
+      `${lesson.title} ${lesson.subject} ${lesson.summary}`.toLowerCase().includes(query),
   )
   const visibleSubjects = [...new Set(visibleLessons.map((lesson) => lesson.subject))]
+  const helpfulShare = Math.round(DEFAULT_ROLLOUT_POLICY.minimumHelpful * 100)
 
   return (
-    <div id="top" className="min-h-dvh bg-white text-zinc-900 antialiased">
+    <div id="top" className="min-h-dvh bg-canvas text-zinc-900 antialiased selection:bg-zinc-900/10">
       <SiteHeader active="library" librarySearch={librarySearch} />
 
       <main>
         {/* Hero */}
-        <section aria-labelledby="home-title" className="relative overflow-hidden border-b border-zinc-200/70">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_28rem_at_15%_-10%,rgb(244_244_245),transparent_70%)]" />
-          <div className="relative mx-auto grid max-w-[72rem] items-center gap-12 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
-            <div className="min-w-0">
-              <p className={cn('inline-flex h-7 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-[0.75rem] font-medium text-zinc-600 shadow-[0_1px_2px_rgb(0_0_0/0.04)]', enter)}>
-                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                Open study commons
-              </p>
-              <h1 id="home-title" className={cn('mt-6 text-balance text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[3.5rem]', enter, 'delay-75')}>
-                A clearer way to <span className="text-zinc-400">understand.</span>
-              </h1>
-              <p className={cn('mt-5 max-w-[46ch] text-pretty text-[1.0625rem] leading-[1.6] text-zinc-500', enter, 'delay-150')}>
-                Explore your subject one chapter at a time. Learn from sourced explanations and help make them clearer for the next student.
-              </p>
-              <div className={cn('mt-8 flex flex-wrap items-center gap-2', enter, 'delay-200')}>
-                <a className={cn(buttonClass.primary, largeButton)} href="#library">
-                  Find your subject <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
-                </a>
-                <a className={cn(buttonClass.ghost, largeButton)} href="#how-it-works">How it works</a>
-              </div>
-              <p className={cn('mt-5 text-[0.8125rem] text-zinc-400', enter, 'delay-200')}>Read without an account. Sign in when you want to contribute.</p>
+        <section aria-labelledby="home-title" className={cn(wrap, 'pb-20 pt-20 sm:pt-28')}>
+          <h1
+            id="home-title"
+            className={cn('max-w-[15ch] text-balance font-serif text-[3rem] font-normal leading-[0.98] tracking-[-0.02em] sm:text-[4.75rem]', rise)}
+          >
+            Course notes that get <em className="italic text-moss">clearer</em> every time someone reads them.
+          </h1>
+          <div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,34rem)_1fr] md:items-end">
+            <p className={cn('text-pretty text-[1.0625rem] leading-[1.65] text-zinc-600', rise, 'delay-100')}>
+              Knova is a free library of university course chapters. When a sentence doesn’t land, any reader can rewrite it. The rewrite goes to a few
+              readers first, and it only replaces the original once they say it reads better.
+            </p>
+            <div className={cn('flex flex-wrap items-center gap-x-6 gap-y-3 md:justify-end', rise, 'delay-150')}>
+              <a
+                href="#library"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-zinc-900 pl-5 pr-4 text-[0.9375rem] font-medium text-white transition-[background-color,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.97]"
+              >
+                Start reading <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+              </a>
+              <a href="#how-it-works" className="text-[0.9375rem] text-zinc-600 underline decoration-zinc-300 underline-offset-[6px] transition-colors hover:text-zinc-900 hover:decoration-zinc-900">
+                How edits work
+              </a>
             </div>
-
-            {subjects.length > 0 && (
-              <aside aria-label="Available subjects" className={cn(surfaceClass, 'rounded-3xl p-2 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.03),0_24px_48px_-24px_rgb(0_0_0/0.18)]', enter, 'delay-150')}>
-                <div className="flex items-center justify-between px-3 pb-2 pt-2.5">
-                  <span className="text-[0.75rem] font-medium text-zinc-500">On the bookshelf</span>
-                  <span className="text-[0.75rem] tabular-nums text-zinc-400">{subjects.length} {subjects.length === 1 ? 'subject' : 'subjects'}</span>
-                </div>
-                <ul className="space-y-0.5">
-                  {subjects.slice(0, 4).map((subject) => {
-                    const count = lessons.filter((lesson) => lesson.subject === subject).length
-                    const SubjectIcon = subjectIcons.get(subject) ?? BookOpen
-                    return (
-                      <li key={subject}>
-                        <Link
-                          to="/lessons/$slug"
-                          params={{ slug: subjectSlug(subject) }}
-                          className="group flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-150 hover:bg-zinc-50"
-                        >
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600" aria-hidden="true">
-                            <SubjectIcon size={16} strokeWidth={1.75} />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[0.875rem] font-medium text-zinc-900">{subject}</span>
-                            <span className="block text-[0.75rem] tabular-nums text-zinc-500">{count} {count === 1 ? 'chapter' : 'chapters'}</span>
-                          </span>
-                          <ArrowUpRight size={15} strokeWidth={1.75} className="text-zinc-300 transition-[color,transform] duration-150 ease-out group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-zinc-900" aria-hidden="true" />
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
-                <a href="#library" className="mt-1 flex h-10 items-center justify-between rounded-2xl px-3 text-[0.8125rem] text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-900">
-                  View the library <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-                </a>
-              </aside>
-            )}
           </div>
+          <p className={cn('mt-12 text-[0.8125rem] text-zinc-500', rise, 'delay-200')}>
+            <span className="tabular-nums">{subjects.length}</span> {subjects.length === 1 ? 'subject' : 'subjects'} ·{' '}
+            <span className="tabular-nums">{lessons.length}</span> chapters · no account needed to read
+          </p>
+        </section>
+
+        {/* The product, shown rather than described */}
+        <section aria-label="An edit in progress" className={cn(wrap, 'pb-24')}>
+          <EditSpecimen />
         </section>
 
         <ContinueReading lessons={lessons} />
 
         {/* Library */}
-        <section id="library" aria-labelledby="library-title" tabIndex={-1} className="mx-auto max-w-[72rem] scroll-mt-20 px-5 py-16 outline-none sm:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <h2 id="library-title" className="text-balance text-[1.5rem] font-semibold leading-[1.2] tracking-[-0.015em]">What are you studying?</h2>
-              <p className="text-[0.875rem] text-zinc-500" role="status">
-                <span className="tabular-nums">{visibleSubjects.length}</span> {visibleSubjects.length === 1 ? 'subject' : 'subjects'},{' '}
-                <span className="tabular-nums">{visibleLessons.length}</span> {visibleLessons.length === 1 ? 'chapter' : 'chapters'}
-                {query ? ' matching your search' : ' to explore'}
-              </p>
+        <section id="library" aria-labelledby="library-title" tabIndex={-1} className="scroll-mt-16 border-t border-zinc-200 outline-none">
+          <div className={cn(wrap, 'py-20')}>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <div>
+                <h2 id="library-title" className="font-serif text-[2.5rem] font-normal leading-none tracking-[-0.015em]">The library</h2>
+                <p className="mt-3 text-[0.875rem] text-zinc-500" role="status">
+                  <span className="tabular-nums">{visibleLessons.length}</span> {visibleLessons.length === 1 ? 'chapter' : 'chapters'}
+                  {query ? ` matching “${search.trim()}”` : ` across ${visibleSubjects.length} ${visibleSubjects.length === 1 ? 'subject' : 'subjects'}`}
+                </p>
+              </div>
+              <label className="relative flex w-full items-center border-b border-zinc-300 transition-colors focus-within:border-zinc-900 sm:w-72">
+                <Search size={15} strokeWidth={1.75} className="pointer-events-none absolute left-0 text-zinc-400" aria-hidden="true" />
+                <input
+                  ref={searchInput}
+                  type="search"
+                  aria-label="Search chapters"
+                  placeholder="Search chapters"
+                  value={search}
+                  onChange={(event) => updateLibrarySearch({ ...librarySearch, q: event.target.value || undefined })}
+                  className="h-10 w-full bg-transparent pl-6 text-base text-zinc-900 outline-none placeholder:text-zinc-400 sm:text-[0.9375rem]"
+                />
+              </label>
             </div>
-            <label className="relative flex w-full items-center sm:w-72">
-              <Search size={15} strokeWidth={1.75} className="pointer-events-none absolute left-3.5 text-zinc-400" aria-hidden="true" />
-              <input
-                ref={searchInput}
-                type="search"
-                aria-label="Search subjects and chapters"
-                placeholder="Search subjects or chapters"
-                value={search}
-                onChange={(event) => updateLibrarySearch({ ...librarySearch, q: event.target.value || undefined })}
-                className={cn(inputClass, 'h-10 w-full pl-10 sm:text-[0.875rem]')}
-              />
-            </label>
-          </div>
 
-          <div className="mt-6 flex flex-wrap gap-1.5" role="group" aria-label="Filter by subject">
-            <FilterChip active={activeSubject === undefined} onClick={() => updateLibrarySearch({ ...librarySearch, subject: undefined })}>All subjects</FilterChip>
-            {subjects.map((subject) => (
-              <FilterChip key={subject} active={activeSubject === subject} onClick={() => updateLibrarySearch({ ...librarySearch, subject })}>{subject}</FilterChip>
-            ))}
-          </div>
+            {subjects.length > 1 && (
+              <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[0.875rem]" role="group" aria-label="Filter by subject">
+                <SubjectTab active={!activeSubject} onClick={() => updateLibrarySearch({ ...librarySearch, subject: undefined })}>All</SubjectTab>
+                {subjects.map((subject) => (
+                  <SubjectTab key={subject} active={activeSubject === subject} onClick={() => updateLibrarySearch({ ...librarySearch, subject })}>
+                    {subject}
+                  </SubjectTab>
+                ))}
+              </div>
+            )}
 
-          {visibleSubjects.length > 0 && (
-            <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleSubjects.map((subject) => (
-                <SubjectCard key={subject} subject={subject} lessons={lessons.filter((lesson) => lesson.subject === subject)} />
-              ))}
-            </ul>
-          )}
-          {visibleLessons.length === 0 && (
-            <div className="mt-6 flex flex-col items-center gap-3 rounded-3xl border border-dashed border-zinc-200 px-6 py-12 text-center">
-              <p className="text-[0.875rem] text-zinc-600">No subjects or chapters match your search.</p>
-              <button
-                type="button"
-                className={buttonClass.secondary}
-                onClick={() => {
-                  updateLibrarySearch({ subject: undefined, q: undefined })
-                  searchInput.current?.focus()
-                }}
-              >
-                <X size={14} strokeWidth={1.75} aria-hidden="true" /> Clear filters
-              </button>
-            </div>
-          )}
+            {visibleSubjects.length > 0 ? (
+              <ul className="mt-10 border-t border-zinc-200">
+                {visibleSubjects.map((subject) => {
+                  const all = lessons.filter((lesson) => lesson.subject === subject)
+                  const matches = visibleLessons.filter((lesson) => lesson.subject === subject)
+                  return <SubjectRow key={subject} subject={subject} lessons={all} matches={query ? matches : []} />
+                })}
+              </ul>
+            ) : (
+              <div className="mt-10 border-t border-zinc-200 pt-10">
+                <p className="text-[0.9375rem] text-zinc-600">Nothing matches that search.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateLibrarySearch({ subject: undefined, q: undefined })
+                    searchInput.current?.focus()
+                  }}
+                  className="mt-3 inline-flex items-center gap-1.5 text-[0.875rem] text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:decoration-zinc-900"
+                >
+                  <X size={14} strokeWidth={1.75} aria-hidden="true" /> Clear search
+                </button>
+              </div>
+            )}
+          </div>
         </section>
 
-        {/* How it works + contributors */}
-        <div className="border-t border-zinc-200/70">
-          <div className="mx-auto grid max-w-[72rem] gap-14 px-5 py-16 sm:px-8 md:grid-cols-2 md:gap-16">
-            <OpenSection id="how-it-works" title="How it works" description="Every explanation gets better with each reader.">
-              <ol>
-                <Step icon={<BookOpen size={15} strokeWidth={1.75} />} title="Read a lesson" body="Follow the sources and try a quick check." />
-                <Step icon={<MessageSquare size={15} strokeWidth={1.75} />} title="Share feedback" body="Tell us whether the explanation helped." />
-                <Step icon={<GitPullRequest size={15} strokeWidth={1.75} />} title="Suggest an edit" body="Propose a rewrite, example or illustration for editors to review." />
-              </ol>
-            </OpenSection>
-
-            <OpenSection id="contributors" title="This week’s contributors" description="Points come from accepted suggestions and completed reviews.">
-              {leaderboard.length === 0 ? (
-                <p className="text-[0.875rem] leading-[1.6] text-zinc-500">Accepted suggestions and completed reviews will show up here.</p>
-              ) : (
-                <ol>
-                  {leaderboard.map((entry) => (
-                    <li key={`${entry.rank_position}-${entry.display_name}`} className="flex items-center gap-3 border-t border-zinc-100 py-3 first:border-t-0 first:pt-0">
-                      <span className="w-6 text-[0.75rem] tabular-nums text-zinc-400">{entry.rank_position}</span>
-                      {entry.avatar_url ? (
-                        <img className="size-8 rounded-full object-cover outline outline-1 -outline-offset-1 outline-black/10" src={entry.avatar_url} alt="" />
-                      ) : (
-                        <span className="flex size-8 items-center justify-center rounded-full bg-zinc-100 text-[0.75rem] font-semibold uppercase text-zinc-600" aria-hidden="true">{entry.display_name.slice(0, 1)}</span>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[0.875rem] font-medium text-zinc-900">{entry.display_name}</span>
-                        <span className="block text-[0.75rem] text-zinc-500">
-                          <span className="tabular-nums">{entry.accepted_suggestions}</span> accepted · <span className="tabular-nums">{entry.reviews_completed}</span> reviewed
-                        </span>
-                      </span>
-                      <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[0.75rem] font-medium tabular-nums text-zinc-700">{entry.points} pts</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              <Link className={cn(buttonClass.secondary, 'mt-6')} to="/review">
-                Visit the editor desk <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
-              </Link>
-            </OpenSection>
+        {/* How edits work */}
+        <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-16 border-t border-zinc-200 bg-zinc-50">
+          <div className={cn(wrap, 'py-20')}>
+            <h2 id="how-title" className="max-w-[20ch] text-balance font-serif text-[2.5rem] font-normal leading-[1.05] tracking-[-0.015em]">
+              How a better sentence reaches every reader.
+            </h2>
+            <ol className="mt-14 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+              <Step n="01" title="Read">Every chapter lists the textbook pages and papers it draws from, so you can check the source.</Step>
+              <Step n="02" title="Rewrite">Pick a paragraph that confused you and write it the way you wish it had been explained.</Step>
+              <Step n="03" title="Trial">A small share of signed-in readers sees your version and answers one question: was it clearer?</Step>
+              <Step n="04" title="Roll out">
+                After {DEFAULT_ROLLOUT_POLICY.minimumVotes} votes, if {helpfulShare}% say yes it replaces the original for everyone. If not, it’s paused.
+              </Step>
+            </ol>
           </div>
-        </div>
+        </section>
+
+        {leaderboard.length > 0 && (
+          <section aria-labelledby="readers-title" className="border-t border-zinc-200">
+            <div className={cn(wrap, 'grid gap-10 py-20 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]')}>
+              <div>
+                <h2 id="readers-title" className="font-serif text-[2rem] font-normal leading-[1.1] tracking-[-0.01em]">This week’s editors</h2>
+                <p className="mt-3 max-w-[36ch] text-[0.875rem] leading-[1.6] text-zinc-500">Readers whose rewrites were accepted or who reviewed someone else’s.</p>
+              </div>
+              <ol className="border-t border-zinc-200">
+                {leaderboard.map((entry) => (
+                  <li key={`${entry.rank_position}-${entry.display_name}`} className="flex items-baseline gap-4 border-b border-zinc-200 py-3.5 text-[0.9375rem]">
+                    <span className="w-6 shrink-0 text-[0.8125rem] tabular-nums text-zinc-400">{entry.rank_position}</span>
+                    <span className="min-w-0 flex-1 truncate text-zinc-900">{entry.display_name}</span>
+                    <span className="hidden text-[0.8125rem] text-zinc-500 sm:inline">
+                      <span className="tabular-nums">{entry.accepted_suggestions}</span> accepted · <span className="tabular-nums">{entry.reviews_completed}</span> reviewed
+                    </span>
+                    <span className="w-16 text-right text-[0.8125rem] tabular-nums text-zinc-600">{entry.points} pts</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        )}
+
+        {/* Questions */}
+        <section id="questions" aria-labelledby="questions-title" className="scroll-mt-16 border-t border-zinc-200">
+          <div className={cn(wrap, 'grid gap-10 py-20 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]')}>
+            <h2 id="questions-title" className="font-serif text-[2rem] font-normal leading-[1.1] tracking-[-0.01em]">Questions</h2>
+            <div className="border-t border-zinc-200">
+              <Question q="Is Knova free?">Yes. Reading needs no account. You only sign in to rewrite a paragraph or vote on someone else’s.</Question>
+              <Question q="What happens to the original text?">
+                It stays. During a trial most readers still see the original, and anyone shown the rewrite can switch back to it with one click.
+              </Question>
+              <Question q="Who decides whether an edit is kept?">
+                Readers, by voting. Editors can also pause or reject any change at any point, including after it has rolled out.
+              </Question>
+              <Question q="Why do I need to sign in to vote?">So each reader counts once, and nobody can vote on their own rewrite.</Question>
+              <Question q="Which subjects are covered?">{subjects.length ? `${subjects.join(', ')}. More are being written.` : 'The first subjects are being written now.'}</Question>
+            </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />
@@ -213,45 +223,109 @@ function Home() {
   )
 }
 
-function OpenSection({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
+/** A real paragraph mid-edit: the one thing a visitor should remember. */
+function EditSpecimen() {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 space-y-6">
-      <div className="space-y-1.5">
-        <h2 id={`${id}-title`} className="text-balance text-[1.25rem] font-semibold leading-[1.25] tracking-[-0.01em]">{title}</h2>
-        <p className="max-w-[48ch] text-pretty text-[0.875rem] leading-[1.6] text-zinc-500">{description}</p>
+    <figure className={cn('relative', rise, 'delay-300')}>
+      <div className="rounded-[1.75rem] bg-paper p-2 shadow-[0_0_0_1px_rgb(32_40_32/0.07),0_1px_2px_rgb(32_40_32/0.04),0_30px_60px_-30px_rgb(32_40_32/0.25)]">
+        <div className="rounded-[1.25rem] border border-zinc-200/80 bg-paper px-6 py-7 sm:px-10 sm:py-10">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[0.75rem] text-zinc-500">
+            <span>Advanced Microprocessor · Chapter 1</span>
+            <span className="tabular-nums">6 min read</span>
+          </div>
+          <p className="mt-5 font-serif text-[1.75rem] leading-[1.15] tracking-[-0.01em] text-zinc-900 sm:text-[2rem]">8085 architecture and registers</p>
+          <p className="mt-6 max-w-[62ch] text-[1.0625rem] leading-[1.8] text-zinc-700">
+            The Intel 8085 is an 8-bit microprocessor{' '}
+            <del className="rounded-[4px] bg-rose-100/70 px-0.5 text-zinc-500 decoration-rose-400/70">fabricated using high-density N-channel silicon-gate MOS technology</del>{' '}
+            <ins className="rounded-[4px] bg-emerald-100/80 px-0.5 text-zinc-900 no-underline">built on NMOS, the dense and fast transistor process of the late 1970s</ins>. It runs from a single
+            +5&nbsp;V supply, where the 8080 before it needed three.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-zinc-200/80 pt-5 text-[0.8125rem] text-zinc-500">
+            <span className="inline-flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-sky-500" aria-hidden="true" />
+              Rewrite in trial with 10% of readers
+            </span>
+            <span className="flex items-center gap-3">
+              <span className="tabular-nums text-zinc-900">34 of 38</span> said it’s clearer
+              <span className="h-1 w-24 overflow-hidden rounded-full bg-zinc-100" aria-hidden="true">
+                <span className="block h-full w-[89%] rounded-full bg-moss" />
+              </span>
+            </span>
+          </div>
+        </div>
       </div>
-      {children}
-    </section>
+      <figcaption className="mt-4 text-[0.8125rem] text-zinc-500">An example rewrite. Struck text is the original; highlighted text is a reader’s suggestion.</figcaption>
+    </figure>
   )
 }
 
-function Step({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
-  return (
-    <li className="flex gap-3.5 border-t border-zinc-100 py-4 first:border-t-0 first:pt-0">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600" aria-hidden="true">{icon}</span>
-      <div className="space-y-0.5 pt-0.5">
-        <p className="text-[0.875rem] font-medium text-zinc-900">{title}</p>
-        <p className="text-pretty text-[0.875rem] leading-[1.55] text-zinc-500">{body}</p>
-      </div>
-    </li>
-  )
-}
-
-function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+function SubjectTab({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 items-center rounded-full px-3.5 text-[0.8125rem] transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]',
-        active
-          ? 'bg-zinc-900 font-medium text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)]'
-          : 'bg-white text-zinc-600 shadow-[0_0_0_1px_rgb(0_0_0/0.08)] hover:bg-zinc-50 hover:text-zinc-900',
+        'border-b pb-1 transition-colors duration-150',
+        active ? 'border-zinc-900 text-zinc-900' : 'border-transparent text-zinc-500 hover:text-zinc-900',
       )}
     >
       {children}
     </button>
+  )
+}
+
+function SubjectRow({ subject, lessons, matches }: { subject: string; lessons: Lesson[]; matches: Lesson[] }) {
+  const minutes = lessons.reduce((total, lesson) => total + lesson.readMinutes, 0)
+  return (
+    <li className="border-b border-zinc-200">
+      <Link to="/lessons/$slug" params={{ slug: slugify(subject) }} className="group grid gap-x-10 gap-y-2 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-baseline">
+        <h3 className="font-serif text-[1.75rem] font-normal leading-[1.1] tracking-[-0.01em] text-zinc-900">{subject}</h3>
+        <p className="max-w-[52ch] text-pretty text-[0.9375rem] leading-[1.6] text-zinc-600">
+          {descriptions[subject] ?? `The core ideas of ${subject.toLowerCase()}, with sources and worked examples.`}
+        </p>
+        <span className="inline-flex items-center gap-3 text-[0.8125rem] text-zinc-500">
+          <span>
+            <span className="tabular-nums">{lessons.length}</span> chapters · <span className="tabular-nums">{minutes}</span> min
+          </span>
+          <ArrowUpRight size={16} strokeWidth={1.5} className="text-zinc-400 transition-[color,transform] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-zinc-900" aria-hidden="true" />
+        </span>
+      </Link>
+      {matches.length > 0 && (
+        <div className="-mt-4 grid gap-x-10 pb-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto]"><span aria-hidden="true" className="hidden md:block" /><ul>
+          {matches.slice(0, 6).map((lesson) => (
+            <li key={lesson.slug}>
+              <Link to="/lessons/$slug" params={{ slug: lesson.slug }} className="flex items-baseline justify-between gap-4 py-1.5 text-[0.9375rem] text-zinc-700 transition-colors hover:text-zinc-900">
+                <span className="truncate underline decoration-zinc-300 underline-offset-4">{lesson.title}</span>
+                <span className="shrink-0 text-[0.8125rem] tabular-nums text-zinc-400">{lesson.readMinutes} min</span>
+              </Link>
+            </li>
+          ))}
+        </ul></div>
+      )}
+    </li>
+  )
+}
+
+function Step({ n, title, children }: { n: string; title: string; children: ReactNode }) {
+  return (
+    <li className="border-t border-zinc-300 pt-5">
+      <span className="font-serif text-[1.25rem] tabular-nums text-zinc-400">{n}</span>
+      <h3 className="mt-6 text-[1rem] font-medium text-zinc-900">{title}</h3>
+      <p className="mt-2 text-pretty text-[0.9375rem] leading-[1.6] text-zinc-600">{children}</p>
+    </li>
+  )
+}
+
+function Question({ q, children }: { q: string; children: ReactNode }) {
+  return (
+    <details className="group border-b border-zinc-200">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[1rem] text-zinc-900 [&::-webkit-details-marker]:hidden">
+        {q}
+        <Plus size={16} strokeWidth={1.5} className="shrink-0 text-zinc-400 transition-transform duration-200 ease-out group-open:rotate-45" aria-hidden="true" />
+      </summary>
+      <p className="max-w-[60ch] pb-6 text-pretty text-[0.9375rem] leading-[1.65] text-zinc-600">{children}</p>
+    </details>
   )
 }
 
@@ -265,92 +339,40 @@ function ContinueReading({ lessons }: { lessons: Lesson[] }) {
     refresh()
     window.addEventListener('storage', onStorage)
     window.addEventListener('pageshow', refresh)
-    return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('pageshow', refresh) }
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pageshow', refresh)
+    }
   }, [])
   const lesson = saved && lessons.find((item) => item.slug === saved.history.slug)
   if (!saved || !lesson) return null
   const ids = [...new Set(saved.history.courseIds)]
   const complete = ids.filter((id) => saved.completedIds.includes(id)).length
   const read = saved.completedIds.includes(saved.history.chapterId)
-  const percent = ids.length ? Math.round((complete / ids.length) * 100) : 0
   return (
-    <section aria-labelledby="resume-title" className="mx-auto max-w-[72rem] px-5 pt-10 sm:px-8">
-      <div className={cn(surfaceClass, 'flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl p-5 sm:p-6')}>
-        <div className="min-w-0 flex-1 space-y-1">
-          <p id="resume-title" className="text-[0.75rem] font-medium text-zinc-500">{read ? 'Your last chapter' : 'Continue reading'}</p>
-          <Link to="/lessons/$slug" params={{ slug: lesson.slug }} className="block truncate text-[1rem] font-semibold text-zinc-900 hover:underline hover:decoration-zinc-300 hover:underline-offset-4">
-            {lesson.title}
-          </Link>
-          <p className="text-[0.8125rem] text-zinc-500">{lesson.subject} · <span className="tabular-nums">{lesson.readMinutes}</span> min read</p>
-        </div>
-        <div className="w-full space-y-1.5 sm:w-56">
-          <div className="flex justify-between text-[0.75rem] text-zinc-500">
-            <span><span className="tabular-nums">{complete}</span> of <span className="tabular-nums">{ids.length}</span> chapters read</span>
-            <span className="tabular-nums">{percent}%</span>
-          </div>
-          <div className="h-1 overflow-hidden rounded-full bg-zinc-100" role="progressbar" aria-valuenow={complete} aria-valuemin={0} aria-valuemax={ids.length || 1} aria-label={`Reading progress in ${lesson.subject}`}>
-            <div className="h-full rounded-full bg-zinc-900" style={{ width: `${percent}%` }} />
-          </div>
-          <p className="text-[0.6875rem] text-zinc-400">Saved on this device</p>
-        </div>
-        <div className="flex items-center gap-1">
-          <Link className={buttonClass.primary} to="/lessons/$slug" params={{ slug: lesson.slug }}>
-            {read ? 'Review chapter' : 'Continue'} <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-          </Link>
-          <button
-            type="button"
-            className={buttonClass.icon}
-            aria-label="Dismiss reading history"
-            title="Dismiss"
-            onClick={() => { try { localStorage.removeItem(READING_HISTORY_KEY) } catch {} setSaved(null) }}
-          >
-            <X size={15} strokeWidth={1.75} />
-          </button>
-        </div>
+    <section aria-labelledby="resume-title" className="border-t border-zinc-200">
+      <div className={cn(wrap, 'flex flex-wrap items-center gap-x-8 gap-y-3 py-6')}>
+        <p id="resume-title" className="text-[0.8125rem] text-zinc-500">{read ? 'Last read' : 'Pick up where you left off'}</p>
+        <Link to="/lessons/$slug" params={{ slug: lesson.slug }} className="group inline-flex min-w-0 items-center gap-2 text-[0.9375rem] text-zinc-900">
+          <span className="truncate underline decoration-zinc-300 underline-offset-4 group-hover:decoration-zinc-900">{lesson.title}</span>
+          <ArrowRight size={14} strokeWidth={1.75} className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+        <span className="text-[0.8125rem] text-zinc-500">
+          <span className="tabular-nums">{complete}</span> of <span className="tabular-nums">{ids.length}</span> chapters read in {lesson.subject}
+        </span>
+        <button
+          type="button"
+          className="ml-auto text-[0.8125rem] text-zinc-500 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-900"
+          onClick={() => {
+            try {
+              localStorage.removeItem(READING_HISTORY_KEY)
+            } catch {}
+            setSaved(null)
+          }}
+        >
+          Dismiss
+        </button>
       </div>
     </section>
-  )
-}
-
-const subjectIcons = new Map<string, typeof BookOpen>([
-  ['Web systems', Globe],
-  ['Databases', Database],
-  ['Distributed systems', Network],
-  ['Advanced Microprocessor', Cpu],
-])
-
-const subjectDescriptions: Record<string, string> = {
-  'Advanced Microprocessor': 'From processor architecture and assembly to memory, interrupts and peripheral interfaces.',
-  'Web systems': 'Understand how browsers, servers and caches work together to deliver the web.',
-  Databases: 'Explore how data is stored, indexed and retrieved, and the trade-offs behind each choice.',
-  'Distributed systems': 'Make sense of replicas, consistency and coordination across machines.',
-}
-
-function SubjectCard({ subject, lessons }: { subject: string; lessons: Lesson[] }) {
-  const SubjectIcon = subjectIcons.get(subject) ?? BookOpen
-  const lessonCount = lessons.length
-  const estimatedMinutes = lessons.reduce((total, lesson) => total + lesson.readMinutes, 0)
-  return (
-    <li>
-      <Link to="/lessons/$slug" params={{ slug: subjectSlug(subject) }} className={cn(interactiveSurfaceClass, 'group flex h-full flex-col gap-4 p-5')}>
-        <span className="flex size-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600" aria-hidden="true">
-          <SubjectIcon size={16} strokeWidth={1.75} />
-        </span>
-        <div className="space-y-1.5">
-          <h3 className="text-balance text-[1rem] font-semibold leading-[1.3] tracking-[-0.005em] text-zinc-900">{subject}</h3>
-          <p className="line-clamp-3 text-pretty text-[0.875rem] leading-[1.55] text-zinc-500">
-            {subjectDescriptions[subject] ?? `Explore the core ideas in ${subject.toLowerCase()}, with sources and examples along the way.`}
-          </p>
-        </div>
-        <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-3.5">
-          <span className="text-[0.8125rem] text-zinc-500">
-            <span className="tabular-nums">{lessonCount}</span> {lessonCount === 1 ? 'chapter' : 'chapters'} · <span className="tabular-nums">{estimatedMinutes}</span> min
-          </span>
-          <span className="flex size-7 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 transition-[background-color,color] duration-150 group-hover:bg-zinc-900 group-hover:text-white" aria-hidden="true">
-            <ArrowUpRight size={14} strokeWidth={1.75} />
-          </span>
-        </div>
-      </Link>
-    </li>
   )
 }
