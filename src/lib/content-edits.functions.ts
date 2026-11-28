@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "./supabase/server";
-import { getContentFlags } from "./flagsmith.server";
+import { getContentFlags, getExtendedContentFlags } from "./flagsmith.server";
 import { getContentCatalog } from "./content-catalog.server";
 import {
   readerBucket,
@@ -21,16 +21,19 @@ function adminClient() {
       })
     : null;
 }
+
 const validSlug = (slug: string) => {
   if (typeof slug !== "string" || !/^[a-z0-9-]{1,80}$/.test(slug))
     throw new Error("Invalid lesson");
   return slug;
 };
+
 const validId = (id: string) => {
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))
     throw new Error("Invalid edit");
   return id;
 };
+
 async function reader() {
   setResponseHeader("Cache-Control", "private, no-store");
   const client = createSupabaseServerClient();
@@ -38,7 +41,25 @@ async function reader() {
   return {
     client,
     userId: result && !result.error ? result.data?.claims?.sub : undefined,
+    email:
+      result && !result.error
+        ? (result.data?.claims?.email as string | undefined)
+        : undefined,
   };
+}
+
+async function isAutonomousEnabled(
+  client: ReturnType<typeof createSupabaseServerClient>,
+  flagValue: boolean,
+) {
+  if (flagValue) return true;
+  if (!client) return false;
+  const { data } = await client
+    .from("rollout_settings")
+    .select("value")
+    .eq("key", "autonomous_mode")
+    .maybeSingle();
+  return Boolean((data?.value as { enabled?: boolean } | null)?.enabled);
 }
 
 export const getReaderContentEdits = createServerFn({ method: "GET" })
@@ -49,70 +70,76 @@ export const getReaderContentEdits = createServerFn({ method: "GET" })
       submissions: false,
       version: "",
     };
-    const { userId } = await reader();
-    const admin = adminClient();
-    if (!userId || !admin) return fallback;
+    const { client, userId } = await reader();
+    if (!client) return fallback;
+
+    const identity = userId ?? "anonymous-reader";
     const [flags, catalog] = await Promise.all([
-      getContentFlags(userId),
+      getExtendedContentFlags(identity),
       getContentCatalog(slug),
     ]);
     if (!catalog) return fallback;
+
     const result = {
       ...fallback,
       submissions: flags.submissions,
       version: catalog.version,
     };
     if (!flags.rollout) return result;
-    const { data, error } = await admin
-      .from("content_edits")
-      .select(
-        "id,block_key,original,replacement,kind,status,author_id,reviewed_by",
-      )
-      .eq("lesson_slug", slug)
-      .eq("base_version", catalog.version)
-      .in("status", ["trial", "published"])
-      .limit(100);
-    if (error || !data?.length) return result;
-    const { data: counts, error: countError } = await admin.rpc(
-      "content_edit_counts",
-      { p_ids: data.map((edit) => edit.id) },
-    );
-    if (countError) return result;
+
+    const { data, error } = await client.rpc("get_live_content_edits", {
+      p_lesson_slug: slug,
+      p_base_version: catalog.version,
+    });
+    if (error || !Array.isArray(data) || !data.length) return result;
+
     for (const edit of data) {
       const block = catalog.blocks.find(
-        (block) =>
-          block.key === edit.block_key &&
-          block.original === edit.original &&
-          block.kind === edit.kind,
+        (b) =>
+          b.key === edit.block_key &&
+          b.original === edit.original &&
+          b.kind === edit.kind,
       );
       if (
         !block ||
         (edit.kind === "illustration" && !safeIllustrationUrl(edit.replacement))
-      )
+      ) {
         continue;
-      const votes = counts?.find(
-        (row: { edit_id: string }) => row.edit_id === edit.id,
-      );
-      const percent = rolloutPercent(
-        Number(votes?.positive ?? 0),
-        Number(votes?.negative ?? 0),
-        flags.policy,
-      );
-      if (readerBucket(userId, edit.id) >= percent) continue;
-      const { error: exposureError } = await admin
-        .from("content_edit_exposures")
-        .upsert(
-          { edit_id: edit.id, user_id: userId },
-          { onConflict: "edit_id,user_id", ignoreDuplicates: true },
+      }
+
+      if (edit.status === "trial") {
+        if (!userId) continue;
+        const percent = rolloutPercent(
+          Number(edit.positive ?? 0),
+          Number(edit.negative ?? 0),
+          flags.policy,
         );
-      if (!exposureError)
-        result.edits.push({
-          id: edit.id,
-          blockKey: edit.block_key,
-          original: edit.original,
-          replacement: edit.replacement,
-          kind: edit.kind,
-        });
+        if (readerBucket(userId, edit.id) >= percent) continue;
+      }
+
+      if (userId) {
+        const admin = adminClient();
+        if (admin) {
+          await admin
+            .from("content_edit_exposures")
+            .upsert(
+              { edit_id: edit.id, user_id: userId },
+              { onConflict: "edit_id,user_id", ignoreDuplicates: true },
+            );
+        } else {
+          await client.rpc("record_content_edit_exposure", {
+            p_edit_id: edit.id,
+          });
+        }
+      }
+
+      result.edits.push({
+        id: edit.id,
+        blockKey: edit.block_key,
+        original: edit.original,
+        replacement: edit.replacement,
+        kind: edit.kind,
+      });
     }
     return result;
   });
@@ -124,6 +151,7 @@ type Suggestion = {
   quote: string;
   replacement: string;
 };
+
 export const submitContentEdit = createServerFn({ method: "POST" })
   .validator((input: Suggestion) => {
     validSlug(input.lessonSlug);
@@ -142,16 +170,18 @@ export const submitContentEdit = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data }) => {
-    const { userId } = await reader();
-    const admin = adminClient();
-    if (!admin) return { status: "not-configured" as const };
+    const { client, userId } = await reader();
+    if (!client) return { status: "not-configured" as const };
     if (!userId) return { status: "sign-in" as const };
-    const flags = await getContentFlags(userId);
+
+    const flags = await getExtendedContentFlags(userId);
     if (!flags.submissions) return { status: "disabled" as const };
+
     const catalog = await getContentCatalog(data.lessonSlug);
-    const block = catalog?.blocks.find((block) => block.key === data.blockKey);
+    const block = catalog?.blocks.find((b) => b.key === data.blockKey);
     if (!catalog || catalog.version !== data.version || !block)
       return { status: "stale" as const };
+
     let replacement: string;
     try {
       replacement =
@@ -163,18 +193,25 @@ export const submitContentEdit = createServerFn({ method: "POST" })
     }
     if (!replacement || replacement.length > 20000)
       return { status: "invalid" as const };
-    const { error } = await admin
-      .from("content_edits")
-      .insert({
-        lesson_slug: data.lessonSlug,
-        base_version: data.version,
-        block_key: block.key,
-        kind: block.kind,
-        original: block.original,
-        replacement,
-        author_id: userId,
-      });
-    return { status: error ? ("error" as const) : ("submitted" as const) };
+
+    const autonomous = await isAutonomousEnabled(client, flags.autonomous);
+
+    const { error } = await client.rpc("submit_content_edit", {
+      p_lesson_slug: data.lessonSlug,
+      p_base_version: data.version,
+      p_block_key: block.key,
+      p_kind: block.kind,
+      p_original: block.original,
+      p_replacement: replacement,
+      p_auto_trial: autonomous,
+    });
+
+    if (error) return { status: "error" as const };
+    return {
+      status: autonomous
+        ? ("auto-trial" as const)
+        : ("submitted" as const),
+    };
   });
 
 export const voteOnContentEdit = createServerFn({ method: "POST" })
@@ -187,13 +224,24 @@ export const voteOnContentEdit = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { client, userId } = await reader();
     if (!client || !userId) return { status: "sign-in" as const };
-    if (!(await getContentFlags(userId)).rollout)
-      return { status: "disabled" as const };
+    const flags = await getExtendedContentFlags(userId);
+    if (!flags.rollout) return { status: "disabled" as const };
+
     const { error } = await client.rpc("vote_content_edit", {
       p_id: data.id,
       p_rating: data.rating,
     });
-    return { status: error ? ("error" as const) : ("saved" as const) };
+    if (error) return { status: "error" as const };
+
+    const autonomous = await isAutonomousEnabled(client, flags.autonomous);
+    if (autonomous) {
+      await client.rpc("run_autonomous_rollout_cycle", {
+        p_min_votes: flags.policy.minimumVotes,
+        p_min_helpful: flags.policy.minimumHelpful,
+      });
+    }
+
+    return { status: "saved" as const };
   });
 
 export const getContentEditQueue = createServerFn({ method: "GET" }).handler(
@@ -203,6 +251,7 @@ export const getContentEditQueue = createServerFn({ method: "GET" }).handler(
     if (!userId) return { status: "sign-in" as const, edits: [] };
     const { data: reviewer } = await client.rpc("is_reviewer");
     if (!reviewer) return { status: "forbidden" as const, edits: [] };
+
     const { data, error } = await client
       .from("content_edits")
       .select(
@@ -212,20 +261,21 @@ export const getContentEditQueue = createServerFn({ method: "GET" }).handler(
       .in("status", ["submitted", "trial", "published", "paused"])
       .order("created_at")
       .limit(100);
-    const admin = adminClient();
+
     const [flags, counts] = await Promise.all([
-      getContentFlags(userId),
-      admin && data?.length
-        ? admin.rpc("content_edit_counts", {
+      getExtendedContentFlags(userId),
+      data?.length
+        ? client.rpc("content_edit_counts", {
             p_ids: data.map((item) => item.id),
           })
         : Promise.resolve({ data: [], error: null }),
     ]);
+
     return {
       status: error ? ("error" as const) : ("ready" as const),
       edits: (data ?? []).map((item) => {
-        const votes = counts?.data?.find(
-          (row: { edit_id: string }) => row.edit_id === item.id,
+        const votes = (counts?.data as Array<{ edit_id: string; positive: number; negative: number }> | null)?.find(
+          (row) => row.edit_id === item.id,
         );
         return {
           ...item,
@@ -236,7 +286,7 @@ export const getContentEditQueue = createServerFn({ method: "GET" }).handler(
             Number(votes?.negative ?? 0),
             flags.policy,
           ),
-          countsAvailable: Boolean(admin && !counts?.error),
+          countsAvailable: Boolean(!counts?.error),
           rolloutEnabled: flags.rollout,
         };
       }),
@@ -248,12 +298,12 @@ export const reviewContentEdit = createServerFn({ method: "POST" })
   .validator(
     (input: {
       id: string;
-      decision: "trial" | "paused" | "rejected";
+      decision: "trial" | "published" | "paused" | "rejected";
       replacement: string;
     }) => {
       validId(input.id);
       if (
-        !["trial", "paused", "rejected"].includes(input.decision) ||
+        !["trial", "published", "paused", "rejected"].includes(input.decision) ||
         typeof input.replacement !== "string" ||
         input.replacement.length > 20000
       )
@@ -270,7 +320,7 @@ export const reviewContentEdit = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .maybeSingle();
     if (!item) return { status: "forbidden" as const };
-    if (data.decision === "trial") {
+    if (data.decision === "trial" || data.decision === "published") {
       const catalog = await getContentCatalog(item.lesson_slug);
       if (
         !catalog ||
@@ -291,3 +341,153 @@ export const reviewContentEdit = createServerFn({ method: "POST" })
     });
     return { status: error ? ("error" as const) : ("reviewed" as const) };
   });
+
+export type AdminPatchRow = {
+  id: string;
+  lesson_slug: string;
+  base_version: string;
+  block_key: string;
+  kind: "paragraph" | "illustration";
+  original: string;
+  replacement: string;
+  status: "submitted" | "trial" | "published" | "paused" | "rejected";
+  author_id: string;
+  author_name: string;
+  created_at: string;
+  reviewed_at: string | null;
+  positive: number;
+  negative: number;
+  audience: number;
+};
+
+export type AdminAccountRow = {
+  email: string;
+  added_by: string | null;
+  is_top_admin: boolean;
+  active: boolean;
+  created_at: string;
+};
+
+export const getAdminDashboardData = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { client, userId, email } = await reader();
+    if (!client)
+      return { status: "not-configured" as const, email: null, patches: [], admins: [], autonomous: false, flags: null };
+    if (!userId)
+      return { status: "sign-in" as const, email: null, patches: [], admins: [], autonomous: false, flags: null };
+
+    const { data: adminCheck } = await client.rpc("is_admin");
+    if (!adminCheck)
+      return { status: "forbidden" as const, email: email ?? null, patches: [], admins: [], autonomous: false, flags: null };
+
+    const [flags, patchesResult, adminsResult, settingResult] = await Promise.all([
+      getExtendedContentFlags(userId),
+      client.rpc("get_admin_content_edits"),
+      client
+        .from("admin_accounts")
+        .select("email, added_by, is_top_admin, active, created_at")
+        .eq("active", true)
+        .order("is_top_admin", { ascending: false })
+        .order("created_at", { ascending: true }),
+      client
+        .from("rollout_settings")
+        .select("value")
+        .eq("key", "autonomous_mode")
+        .maybeSingle(),
+    ]);
+
+    const autonomousDb = Boolean(
+      (settingResult.data?.value as { enabled?: boolean } | null)?.enabled,
+    );
+
+    const patches: AdminPatchRow[] = (
+      (patchesResult.data as Array<Omit<AdminPatchRow, "audience">>) ?? []
+    ).map((row) => {
+      const pos = Number(row.positive ?? 0);
+      const neg = Number(row.negative ?? 0);
+      const audience =
+        row.status === "published"
+          ? flags.policy.maxPercent
+          : row.status === "trial"
+            ? rolloutPercent(pos, neg, flags.policy)
+            : 0;
+      return {
+        ...row,
+        positive: pos,
+        negative: neg,
+        audience,
+      };
+    });
+
+    return {
+      status: "ready" as const,
+      email: email ?? null,
+      patches,
+      admins: (adminsResult.data ?? []) as AdminAccountRow[],
+      autonomous: flags.autonomous || autonomousDb,
+      flags,
+    };
+  },
+);
+
+export const manageAdminAccount = createServerFn({ method: "POST" })
+  .validator((input: { email: string; action: "add" | "remove" }) => {
+    const email = input.email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      throw new Error("Enter a valid email address.");
+    if (input.action !== "add" && input.action !== "remove")
+      throw new Error("Invalid action.");
+    return { email, action: input.action };
+  })
+  .handler(async ({ data }) => {
+    const { client, userId } = await reader();
+    if (!client || !userId) return { status: "sign-in" as const };
+    const { error } = await client.rpc("manage_admin_account", {
+      p_email: data.email,
+      p_action: data.action,
+    });
+    return { status: error ? ("error" as const) : ("saved" as const) };
+  });
+
+export const setAutonomousMode = createServerFn({ method: "POST" })
+  .validator((input: { enabled: boolean }) => ({ enabled: Boolean(input.enabled) }))
+  .handler(async ({ data }) => {
+    const { client, userId } = await reader();
+    if (!client || !userId) return { status: "sign-in" as const };
+    const { error } = await client.rpc("set_autonomous_mode", {
+      p_enabled: data.enabled,
+    });
+    if (error) return { status: "error" as const };
+    if (data.enabled) {
+      const flags = await getContentFlags(userId);
+      await client.rpc("run_autonomous_rollout_cycle", {
+        p_min_votes: flags.policy.minimumVotes,
+        p_min_helpful: flags.policy.minimumHelpful,
+      });
+    }
+    return { status: "saved" as const };
+  });
+
+export const runAutonomousCycle = createServerFn({ method: "POST" }).handler(
+  async () => {
+    const { client, userId } = await reader();
+    if (!client || !userId) return { status: "sign-in" as const, summary: null };
+    const { data: isAdmin } = await client.rpc("is_admin");
+    if (!isAdmin) return { status: "forbidden" as const, summary: null };
+    const flags = await getExtendedContentFlags(userId);
+    const { data, error } = await client.rpc("run_autonomous_rollout_cycle", {
+      p_min_votes: flags.policy.minimumVotes,
+      p_min_helpful: flags.policy.minimumHelpful,
+    });
+    if (error || !Array.isArray(data) || !data[0])
+      return { status: "error" as const, summary: null };
+    return {
+      status: "done" as const,
+      summary: data[0] as {
+        promoted_count: number;
+        paused_count: number;
+        auto_trialed_count: number;
+      },
+    };
+  },
+);
