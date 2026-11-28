@@ -154,11 +154,21 @@
 
 /* Top-right edit mode bar */
 .edit-mode-bar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  margin-bottom: 16px;
+}
+
+.edit-mode-bar .edit-mode-hint {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
 .edit-mode-hint {
