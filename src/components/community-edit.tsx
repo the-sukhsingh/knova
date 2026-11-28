@@ -17,23 +17,33 @@ export function CommunityEdit({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   async function feedback(rating: number) {
+    if (busy) return;
+    const previous = vote;
+    // Optimistic: reflect the choice immediately, roll back on failure.
+    setVote(rating);
+    setMessage("Saving…");
     setBusy(true);
+    const fail = (text: string) => {
+      setVote(previous);
+      setMessage(text);
+    };
     try {
       const result = await voteOnContentEdit({ data: { id: edit.id, rating } });
-      if (result.status === "saved") {
-        setVote(rating);
-        setMessage("Feedback saved. Thank you.");
-      } else
-        setMessage(
-          "Feedback could not be saved. The edit may no longer be in trial.",
-        );
+      if (result.status === "saved") setMessage("Feedback saved. Thank you.");
+      else if (result.status === "sign-in") fail("Sign in to give feedback.");
+      else if (result.status === "own-edit")
+        fail("You can't vote on an edit you wrote or reviewed.");
+      else if (result.status === "not-live")
+        fail("This edit is no longer in trial.");
+      else if (result.status === "disabled")
+        fail("Feedback is paused right now.");
+      else fail("Feedback could not be saved. Please try again.");
     } catch {
-      setMessage("Could not save feedback. Try again.");
+      fail("Could not save feedback. Try again.");
     } finally {
       setBusy(false);
     }
-  }
-  return (
+  }  return (
     <div className="community-edit">
       {showOriginal ? original : children}
       <div className="community-edit-controls">

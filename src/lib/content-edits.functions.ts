@@ -62,6 +62,26 @@ async function isAutonomousEnabled(
   return Boolean((data?.value as { enabled?: boolean } | null)?.enabled);
 }
 
+async function recordExposure(
+  client: NonNullable<ReturnType<typeof createSupabaseServerClient>>,
+  editId: string,
+  userId: string,
+) {
+  const admin = adminClient();
+  try {
+    if (admin) {
+      await admin
+        .from("content_edit_exposures")
+        .upsert(
+          { edit_id: editId, user_id: userId },
+          { onConflict: "edit_id,user_id", ignoreDuplicates: true },
+        );
+    } else {
+      await client.rpc("record_content_edit_exposure", { p_edit_id: editId });
+    }
+  } catch {}
+}
+
 export const getReaderContentEdits = createServerFn({ method: "GET" })
   .validator(validSlug)
   .handler(async ({ data: slug }) => {
@@ -93,6 +113,7 @@ export const getReaderContentEdits = createServerFn({ method: "GET" })
     });
     if (error || !Array.isArray(data) || !data.length) return result;
 
+    const exposures: Promise<unknown>[] = [];
     for (const edit of data) {
       const block = catalog.blocks.find(
         (b) =>
@@ -117,21 +138,7 @@ export const getReaderContentEdits = createServerFn({ method: "GET" })
         if (readerBucket(userId, edit.id) >= percent) continue;
       }
 
-      if (userId) {
-        const admin = adminClient();
-        if (admin) {
-          await admin
-            .from("content_edit_exposures")
-            .upsert(
-              { edit_id: edit.id, user_id: userId },
-              { onConflict: "edit_id,user_id", ignoreDuplicates: true },
-            );
-        } else {
-          await client.rpc("record_content_edit_exposure", {
-            p_edit_id: edit.id,
-          });
-        }
-      }
+      if (userId) exposures.push(recordExposure(client, edit.id, userId));
 
       result.edits.push({
         id: edit.id,
@@ -141,6 +148,7 @@ export const getReaderContentEdits = createServerFn({ method: "GET" })
         kind: edit.kind,
       });
     }
+    await Promise.all(exposures);
     return result;
   });
 
@@ -224,23 +232,33 @@ export const voteOnContentEdit = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { client, userId } = await reader();
     if (!client || !userId) return { status: "sign-in" as const };
-    const flags = await getExtendedContentFlags(userId);
+    const [flags, autonomousSetting] = await Promise.all([
+      getExtendedContentFlags(userId),
+      isAutonomousEnabled(client, false),
+      // The reader was served this edit, so make sure the exposure exists.
+      recordExposure(client, data.id, userId),
+    ]);
     if (!flags.rollout) return { status: "disabled" as const };
 
     const { error } = await client.rpc("vote_content_edit", {
       p_id: data.id,
       p_rating: data.rating,
     });
-    if (error) return { status: "error" as const };
+    if (error) {
+      const message = error.message ?? "";
+      if (/no longer live/i.test(message))
+        return { status: "not-live" as const };
+      if (/own contribution/i.test(message))
+        return { status: "own-edit" as const };
+      return { status: "error" as const };
+    }
 
-    const autonomous = await isAutonomousEnabled(client, flags.autonomous);
-    if (autonomous) {
+    if (flags.autonomous || autonomousSetting) {
       await client.rpc("run_autonomous_rollout_cycle", {
         p_min_votes: flags.policy.minimumVotes,
         p_min_helpful: flags.policy.minimumHelpful,
       });
     }
-
     return { status: "saved" as const };
   });
 
