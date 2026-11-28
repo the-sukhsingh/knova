@@ -65,7 +65,13 @@ export const getPublishedLessons = createServerFn({ method: 'GET' }).handler(asy
   const stats = new Map((statRows ?? []).map((row) => [row.lesson_id, row]))
   const credits = new Map((creditRows ?? []).map((row) => [row.lesson_id, row.contributor_name]))
   const normalized = (data as unknown as RawLesson[]).map((row) => normalizeLesson(row, stats.get(row.id), credits.get(row.id))).filter((lesson): lesson is Lesson => Boolean(lesson))
-  return normalized.length ? { lessons: normalized, source: 'supabase' as const } : { lessons: starterLessons, source: 'starter' as const }
+  if (!normalized.length) return { lessons: starterLessons, source: 'starter' as const }
+
+  const bySlug = new Map(normalized.map((lesson) => [lesson.slug, lesson]))
+  for (const starter of starterLessons) {
+    if (!bySlug.has(starter.slug)) bySlug.set(starter.slug, starter)
+  }
+  return { lessons: [...bySlug.values()], source: 'supabase' as const }
 })
 
 export const getPublishedLesson = createServerFn({ method: 'GET' })
