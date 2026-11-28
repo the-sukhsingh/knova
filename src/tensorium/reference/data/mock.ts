@@ -119,7 +119,7 @@ export const mockSubjects: Subject[] = [
 ]
 
 export const mockUser: UserProfile = {
-  name: 'Commonroom learner',
+  name: 'Guest reader',
   handle: 'learner',
   email: '',
   role: 'Learner',

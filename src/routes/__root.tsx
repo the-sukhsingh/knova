@@ -37,7 +37,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ToastProvider>{children}</ToastProvider>
-        <TanStackDevtools
+        {import.meta.env.VITE_HIDE_DEVTOOLS !== '1' && <TanStackDevtools
           config={{
             position: 'bottom-right',
           }}
@@ -47,7 +47,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
               render: <TanStackRouterDevtoolsPanel />,
             },
           ]}
-        />
+        />}
         <Scripts />
       </body>
     </html>
