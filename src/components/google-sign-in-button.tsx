@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Link, useLocation, useRouter } from '@tanstack/react-router'
 import { createSupabaseBrowserClient, isSupabaseConfigured } from '#/lib/supabase/client'
+import { cn } from '#/lib/utils'
+import { buttonClass } from '#/components/ui/tokens'
 
 export function GoogleSignInButton() {
   const router = useRouter()
@@ -38,13 +40,31 @@ export function GoogleSignInButton() {
     finally { setBusy(false) }
   }
 
+  const name = (session?.user.user_metadata?.username as string | undefined) ?? session?.user.email ?? ''
+
   return (
-    <div className="auth-control">
-      {session ? <button className="signin-button" type="button" onClick={handleClick} disabled={busy}>
-        <span className="signed-in-avatar">{(session.user.email ?? 'S').slice(0, 1).toUpperCase()}</span>
-        {busy ? 'Signing out…' : 'Sign out'}
-      </button> : <Link className="signin-button" to="/auth" search={{ next: `${location.pathname}${location.searchStr}${location.hash ? `#${location.hash}` : ''}`, mode: 'sign-in' }}>Sign in</Link>}
-      {message && <p className="auth-message" role="status">{message}</p>}
+    <div className="relative">
+      {session ? (
+        <button className={cn(buttonClass.secondary, 'pl-1')} type="button" onClick={handleClick} disabled={busy} title={name}>
+          <span className="flex size-6 items-center justify-center rounded-full bg-zinc-900 text-[0.6875rem] font-semibold text-white" aria-hidden="true">
+            {(name || 'S').slice(0, 1).toUpperCase()}
+          </span>
+          {busy ? 'Signing out…' : 'Sign out'}
+        </button>
+      ) : (
+        <Link
+          className={buttonClass.primary}
+          to="/auth"
+          search={{ next: `${location.pathname}${location.searchStr}${location.hash ? `#${location.hash}` : ''}`, mode: 'sign-in' }}
+        >
+          Sign in
+        </Link>
+      )}
+      {message && (
+        <p className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-64 rounded-2xl bg-white p-3 text-[0.8125rem] leading-[1.5] text-zinc-700 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_24px_-8px_rgb(0_0_0/0.14)]" role="status">
+          {message}
+        </p>
+      )}
       {!isSupabaseConfigured && <span className="sr-only">Supabase environment variables are not configured.</span>}
     </div>
   )
