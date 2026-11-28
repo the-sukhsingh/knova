@@ -1,76 +1,73 @@
-# Commonroom · Open Study Commons
+# Knova
 
-Commonroom is a collaborative learning library for university students. Readers learn from sourced field notes, check their understanding, leave feedback, and propose clearer explanations or illustrations. Editors review changes before they become a published lesson. Flagsmith can safely compare lesson variants and progressively expose approved content; reader sentiment is a signal for review, never an automatic publish switch.
+Course notes that get clearer every time someone reads them. Knova is a free library of university chapters (currently Advanced Microprocessor: 8085, 8086, peripherals, 8051). Any reader can rewrite a confusing paragraph. Admins review each rewrite, Flagsmith rolls it out to a share of readers, and an experiment measures whether it actually helps people learn.
 
-This is a Toggle Wars hackathon MVP, with a strong fit for the Flagsmith track and the learning/education track.
+Built for Toggle Wars, the Flagsmith Experimentation Hackathon:
+
+- **Track 01, Test Something Real**: the `explanation_variant` A/B test below.
+- **Track 04, Flagsmith Agent Skills**: [`.agents/skills/flagsmith`](.agents/skills/flagsmith/SKILL.md).
+
+Public URL (planned): https://knova.sukhjitsingh.tech
+
+## The experiment
+
+| | |
+|---|---|
+| Hypothesis | Readers who see the community rewrite of the 8085 opening paragraph pass the chapter’s first quick check more often than readers who see the original. |
+| Flag | Multivariate `explanation_variant`: `original` (control) and `reader_rewrite`, split 50/50 |
+| Where | `/lessons/architecture-and-registers` (`src/routes/lessons.$slug.tsx`) |
+| Metric | `comprehension_passed`, fired on the reader’s first quick-check answer (`src/tensorium/components/interactive/self-check.tsx`); `comprehension_needs_help` otherwise. Secondary: `feedback_submitted` |
+| Identity | Signed-in Supabase user ID, or a stable anonymous browser ID |
+
+### Simulated traffic
+
+The rules allow simulated users. `scripts/simulate-traffic.mjs` (seed `20261126`) generates 2,412 readers over the hackathon window. Each reader is bucketed with the same hash the app uses, then answers the quick check.
+
+```sh
+node scripts/simulate-traffic.mjs          # writes src/data/simulated-traffic.json
+node scripts/simulate-traffic.mjs --send   # also replays every reader into Flagsmith
+                                           # (needs FLAGSMITH_SERVER_ENVIRONMENT_KEY)
+node scripts/dev-sim.mjs                   # dev server on :3100 serving the simulated data
+```
+
+Result of the seeded run: original 512/1,207 = 42.4%, rewrite 557/1,205 = 46.2%, 97% chance that the rewrite wins (Beta posteriors, uniform prior). The admin panel's **Experiments** view shows these numbers and ships the winner through the same flag. The simulated data is only served when `KNOVA_SIMULATION=1` outside production.
+
+## Other Flagsmith use
+
+- `community_edit_submission` and `community_edit_rollout` gate submissions and serving.
+- `community_edit_policy` (JSON) holds the rollout thresholds: minimum votes, minimum helpful share, maximum audience.
+- `autonomous_patch_rollout` lets well-rated rewrites grow and poor ones pause without an admin.
+- Admins can pin a trial patch’s audience by hand (`content_edit_rollout_overrides`).
 
 ## Stack
 
-- TanStack Start + React + TypeScript
-- Tailwind CSS, shadcn/ui setup, and Lucide icons
-- Supabase Auth (Google OAuth), Postgres, and Storage
-- Flagsmith JavaScript SDK for feature flags and experiment events
+TanStack Start, React, TypeScript, Tailwind CSS, Supabase (Auth, Postgres), Flagsmith JavaScript SDK, KaTeX.
 
 ## Run locally
 
 ```sh
 npm install
-cp .env.example .env.local
+cp .env.example .env.local   # PowerShell: Copy-Item .env.example .env.local
 npm run dev
 ```
 
-On Windows PowerShell, use `Copy-Item .env.example .env.local` in place of `cp`.
-
-Set these values in `.env.local`:
-
 | Variable | Value |
 | --- | --- |
-| `VITE_SUPABASE_URL` | Supabase project URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable/anon key |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase project |
+| `SUPABASE_SECRET_KEY` | Server-only, for rollout overrides and exposures |
 | `VITE_FLAGSMITH_ENVIRONMENT_ID` | Flagsmith client environment key |
+| `FLAGSMITH_SERVER_ENVIRONMENT_KEY` | Flagsmith server environment key |
 
-Without service credentials, the library remains browsable. Feedback and suggestions are stored locally in the browser demo and are clearly labelled as such. Google sign-in, database writes, and live experiment assignments require configured services.
+Apply `supabase/migrations/` in filename order.
 
-## Supabase setup
+## Demo video
 
-1. Create a Supabase project and apply the SQL files in `supabase/migrations/` in filename order (using the Supabase CLI or SQL editor).
-2. Enable Google under **Authentication → Sign In / Providers**. Add the Supabase callback URL to the Google OAuth client and configure allowed redirect URLs for the local and deployed app URLs (including app paths such as `/profile` and `/review`).
-3. Copy the Project URL and publishable key into `.env.local`.
-4. Start the app and use **Continue with Google**. Proposal and feedback RPCs require a signed-in user; row-level security remains enabled.
-
-## Flagsmith experiment setup
-
-The reader calls `getExperimentFlag('cache_invalidation_variant')` only after Flagsmith is initialized and the reader identity is identified. Configure this experiment/flag in the Flagsmith Development environment:
-
-- Flag: `cache_invalidation_variant`
-- Variations: `control` and `campus_map` (give each variation a key)
-- Conversion events: `comprehension_passed`, `comprehension_needs_help`, and `feedback_submitted`
-- Event identity: use the signed-in Supabase user ID when available; otherwise the browser's stable anonymous ID
-
-Flagsmith experimentation requires event collection and a connected experiment warehouse. Create the flag, metric, and experiment in the dashboard or with the Flagsmith CLI. Do not start a live experiment until the metric names, sample content, audience, and rollout have been reviewed. If the experiment is not configured, the reader uses its default explanation and the experiment panel says it is a preview.
-
-## Database model
-
-The migrations define profiles, courses, lessons, lesson revisions, source links, reader feedback, reading events, reputation events, RLS policies, reviewer helpers, public lesson statistics, and authenticated RPCs for proposals and editorial review. Published lesson content and the weekly leaderboard load from Supabase; starter content is the fallback when the database is unavailable.
-
-After a reviewer has signed in once, a project owner can grant reviewer access from the Supabase SQL editor:
-
-```sql
-update public.profiles set role = 'reviewer' where id = '<reviewer-auth-user-uuid>';
-```
-
-Learners can set a display name and opt in to the weekly leaderboard on `/profile`; participation is off by default. If someone opts out, their published lessons use the attribution “Community contributor.” Reviewers cannot review their own suggestions. Reviewers use `/review` to decline a suggestion or edit the full lesson sections and publish a new revision. The submitted note is never published directly; the reviewer checks and edits the full JSON lesson copy first. Accepted contributions earn contributor points, completed reviews earn reviewer points, and the public leaderboard shows opted-in reputation activity from the last seven days. A publish keeps the prior revision’s source links.
-
-## Architecture artifacts
-
-- [HLD/LLD diagram source](./toggle-wars-learning-platform.excalidraw)
-- [Diagram preview](./toggle-wars-learning-platform.png)
-- [Flagsmith experiment skill](./SKILL.md)
-
-## Useful commands
+`demo-video/` is a separate, reproducible film project (guizang product video skill). See `demo-video/DIRECTION.md`. Narration uses Sarvam TTS with `SARVAM_API_KEY` from `.env`.
 
 ```sh
-npm run dev       # local development server
-npm run build     # production build
-npm run preview   # preview the production build
+cd demo-video && npm install
+node capture/capture.mjs     # records the running app with simulated traffic
+node voiceover.mjs && node make-plan.mjs && python score.py && node bed.mjs
+python ../.agents/skills/guizang-product-video-skill/scripts/mix_audio.py plan.json
+node build.mjs && node render.mjs --audio assets/master.wav --output renders/knova-demo.mp4
 ```
