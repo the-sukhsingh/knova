@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
 import type { AdminPatchRow } from "#/lib/content-edits.functions";
 import type { RolloutPolicy } from "#/lib/content-rollout";
-import { PageHeader, STATUS_META, buttonClass, type PatchStatus } from "./shared";
+import { cn } from "#/lib/utils";
+import { PageHeader, STATUS_META, STATUS_ORDER, Section, SettingRow, Switch, buttonClass } from "./shared";
 
 type Flags = {
   submissions: boolean;
@@ -33,6 +34,7 @@ export function RolloutView({
     acc[patch.status] = (acc[patch.status] ?? 0) + 1;
     return acc;
   }, {});
+  const manual = patches.filter((patch) => patch.status === "trial" && patch.audienceOverride !== null).length;
 
   async function toggle() {
     setBusy("toggle");
@@ -49,122 +51,110 @@ export function RolloutView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader title="Rollout settings" description="How reader patches move from trial to everyone." />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl space-y-8 px-6 py-8">
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-zinc-200 bg-zinc-200 sm:grid-cols-5">
-            {(["submitted", "trial", "published", "paused", "rejected"] as PatchStatus[]).map((status) => (
-              <div key={status} className="bg-white px-4 py-3">
-                <div className="flex items-center gap-1.5 text-[11.5px] text-zinc-500">
-                  <span className={`h-1.5 w-1.5 rounded-full ${STATUS_META[status].dot}`} aria-hidden="true" />
-                  {STATUS_META[status].label}
-                </div>
-                <div className="mt-1 text-[18px] font-semibold tabular-nums text-zinc-900">{counts[status] ?? 0}</div>
-              </div>
-            ))}
+      <PageHeader title="Rollout settings" />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-[44rem] space-y-12 px-6 py-10">
+          <div className="space-y-2">
+            <h1 className="text-[1.5rem] font-semibold leading-[1.2] tracking-[-0.015em] text-zinc-900">Rollout</h1>
+            <p className="max-w-[60ch] text-pretty text-[0.875rem] leading-[1.55] text-zinc-500">
+              Reader patches start with a small audience and grow as readers vote them clearer. These settings control how that happens.
+            </p>
           </div>
 
-          <Group title="Automation">
-            <SettingRow
-              label="Autonomous mode"
-              description="New patches enter trial automatically, then scale up on positive feedback or pause on poor ratings."
-            >
-              <Switch checked={autonomous} disabled={busy !== null} onChange={() => void toggle()} label="Autonomous mode" />
-            </SettingRow>
-            <SettingRow
-              label="Run rollout cycle"
-              description={
-                lastRun
-                  ? `Last run ${lastRun.at.toLocaleTimeString()}: ${lastRun.summary.auto_trialed_count} trialed, ${lastRun.summary.promoted_count} promoted, ${lastRun.summary.paused_count} paused.`
-                  : "Apply the policy to every live patch now instead of waiting for the next vote."
-              }
-            >
-              <button type="button" disabled={busy !== null} onClick={() => void run()} className={buttonClass.secondary}>
-                <Play size={12} aria-hidden="true" /> {busy === "cycle" ? "Running…" : "Run now"}
-              </button>
-            </SettingRow>
-          </Group>
+          <Section title="Overview" description="Where every patch currently sits.">
+            <dl className="flex flex-wrap gap-x-10 gap-y-5">
+              {STATUS_ORDER.map((status) => (
+                <div key={status} className="space-y-1">
+                  <dt className="flex items-center gap-1.5 text-[0.75rem] text-zinc-500">
+                    <span className={cn("size-1.5 rounded-full", STATUS_META[status].dot)} aria-hidden="true" />
+                    {STATUS_META[status].label}
+                  </dt>
+                  <dd className="text-[1.375rem] font-semibold leading-[1.2] tabular-nums tracking-[-0.01em] text-zinc-900">
+                    {(counts[status] ?? 0).toLocaleString()}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Section>
 
-          <Group title="Policy" note="Read from the community_edit_policy flag in Flagsmith.">
-            <SettingRow label="Minimum helpful rating" description="Share of Yes votes a patch needs to keep scaling.">
-              <Value>{flags ? `${Math.round(flags.policy.minimumHelpful * 100)}%` : "—"}</Value>
-            </SettingRow>
-            <SettingRow label="Minimum votes" description="Votes required before the policy promotes or pauses a patch.">
-              <Value>{flags?.policy.minimumVotes ?? "—"}</Value>
-            </SettingRow>
-            <SettingRow label="Maximum audience" description="Largest share of readers a trial patch can reach.">
-              <Value>{flags ? `${flags.policy.maxPercent}%` : "—"}</Value>
-            </SettingRow>
-          </Group>
+          <Section title="Automation" description="Let feedback move patches through the pipeline without an admin.">
+            <div>
+              <SettingRow
+                label="Autonomous mode"
+                description="New patches enter trial on submission. The policy below then promotes them to everyone or pauses them."
+              >
+                <Switch checked={autonomous} disabled={busy !== null} onChange={() => void toggle()} label="Autonomous mode" />
+              </SettingRow>
+              <SettingRow
+                label="Run a rollout cycle"
+                description={
+                  lastRun ? (
+                    <>
+                      Last run at <span className="tabular-nums">{lastRun.at.toLocaleTimeString()}</span>:{" "}
+                      <span className="tabular-nums">{lastRun.summary.auto_trialed_count}</span> trialed,{" "}
+                      <span className="tabular-nums">{lastRun.summary.promoted_count}</span> promoted,{" "}
+                      <span className="tabular-nums">{lastRun.summary.paused_count}</span> paused.
+                    </>
+                  ) : (
+                    "Apply the policy to every live patch now instead of waiting for the next vote."
+                  )
+                }
+              >
+                <button type="button" disabled={busy !== null} onClick={() => void run()} className={buttonClass.secondary}>
+                  <Play size={13} strokeWidth={1.75} aria-hidden="true" /> {busy === "cycle" ? "Running…" : "Run now"}
+                </button>
+              </SettingRow>
+              <SettingRow
+                label="Manual audiences"
+                description="Trial patches whose audience an admin pinned from the patch panel. The policy doesn't change these."
+              >
+                <span className="text-[0.8125rem] tabular-nums text-zinc-900">{manual}</span>
+              </SettingRow>
+            </div>
+          </Section>
 
-          <Group title="Flagsmith">
-            <SettingRow label="Connection" description="Server-side SDK used to evaluate flags.">
-              <Status on={Boolean(flags?.flagsmithConfigured)} onLabel="Connected" offLabel="Local fallback" />
-            </SettingRow>
-            <SettingRow label="community_edit_submission" description="Lets readers submit patches.">
-              <Status on={Boolean(flags?.submissions)} />
-            </SettingRow>
-            <SettingRow label="community_edit_rollout" description="Serves trial and published patches to readers.">
-              <Status on={Boolean(flags?.rollout)} />
-            </SettingRow>
-          </Group>
+          <Section title="Policy" description="Thresholds come from the community_edit_policy flag in Flagsmith. Change them there.">
+            <div>
+              <SettingRow label="Minimum helpful rating" description="Share of “clearer” votes a patch needs to keep growing.">
+                <Value>{flags ? `${Math.round(flags.policy.minimumHelpful * 100)}%` : "—"}</Value>
+              </SettingRow>
+              <SettingRow label="Minimum votes" description="Votes needed before the policy promotes or pauses a patch.">
+                <Value>{flags?.policy.minimumVotes ?? "—"}</Value>
+              </SettingRow>
+              <SettingRow label="Maximum audience" description="Largest share of readers an automatic trial can reach.">
+                <Value>{flags ? `${flags.policy.maxPercent}%` : "—"}</Value>
+              </SettingRow>
+            </div>
+          </Section>
+
+          <Section title="Flagsmith" description="Feature flags that gate the whole community editing system.">
+            <div>
+              <SettingRow label="Connection" description="Server-side SDK used to evaluate flags.">
+                <Status on={Boolean(flags?.flagsmithConfigured)} onLabel="Connected" offLabel="Local fallback" />
+              </SettingRow>
+              <SettingRow label={<code className="font-mono text-[0.8125rem]">community_edit_submission</code>} description="Readers can submit patches.">
+                <Status on={Boolean(flags?.submissions)} />
+              </SettingRow>
+              <SettingRow label={<code className="font-mono text-[0.8125rem]">community_edit_rollout</code>} description="Trial and published patches are served to readers.">
+                <Status on={Boolean(flags?.rollout)} />
+              </SettingRow>
+            </div>
+          </Section>
         </div>
       </div>
     </div>
   );
 }
 
-function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="space-y-2">
-      <div className="flex items-baseline gap-2">
-        <h2 className="text-[13px] font-medium text-zinc-900">{title}</h2>
-        {note && <p className="text-[12px] text-zinc-400">{note}</p>}
-      </div>
-      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">{children}</div>
-    </section>
-  );
-}
-
-function SettingRow({ label, description, children }: { label: string; description: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-6 px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] text-zinc-900">{label}</p>
-        <p className="mt-0.5 text-[12.5px] text-zinc-500">{description}</p>
-      </div>
-      <div className="shrink-0">{children}</div>
-    </div>
-  );
-}
-
 const Value = ({ children }: { children: ReactNode }) => (
-  <span className="text-[13px] tabular-nums text-zinc-900">{children}</span>
+  <span className="text-[0.8125rem] font-medium tabular-nums text-zinc-900">{children}</span>
 );
 
-function Status({ on, onLabel = "Enabled", offLabel = "Disabled" }: { on: boolean; onLabel?: string; offLabel?: string }) {
+function Status({ on, onLabel = "On", offLabel = "Off" }: { on: boolean; onLabel?: string; offLabel?: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-zinc-700">
-      <span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-emerald-500" : "bg-zinc-300"}`} aria-hidden="true" />
+    <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[0.75rem] font-medium", on ? "bg-emerald-50 text-emerald-800" : "bg-zinc-100 text-zinc-600")}>
+      <span className={cn("size-1.5 rounded-full", on ? "bg-emerald-500" : "bg-zinc-400")} aria-hidden="true" />
       {on ? onLabel : offLabel}
     </span>
-  );
-}
-
-function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onChange}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-zinc-900" : "bg-zinc-200"}`}
-    >
-      <span
-        className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 ease-out ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`}
-      />
-    </button>
   );
 }
