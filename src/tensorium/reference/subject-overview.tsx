@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { mockSubjects, getSubjectBySlug } from './data/mock'
-import { chapterNumber } from './components/navigation/sidebar'
 import { IconArrowRight, IconClock } from './components/ui/icons'
 import { useProgress } from './lib/progress'
 import { cn } from './lib/utils'
@@ -24,7 +23,7 @@ export function SubjectOverviewPage({ subjectSlug }: { subjectSlug: string }) {
     <div className="ws-frame ws-overview space-y-12">
       <header className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="min-w-0 space-y-4">
-          <p className="inline-flex h-7 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-[0.75rem] font-medium text-zinc-600 shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+          <p className="inline-flex h-7 items-center gap-2 rounded-full border border-zinc-200 bg-(--ws-surface) px-3 text-[0.75rem] font-medium text-zinc-600 shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-zinc-800 dark:text-zinc-400">
             <span className="tabular-nums">{subject.sections.length}</span> topics
             <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">·</span>
             <span className="tabular-nums">{chapters.length}</span> chapters
@@ -50,7 +49,7 @@ export function SubjectOverviewPage({ subjectSlug }: { subjectSlug: string }) {
         )}
       </header>
 
-      <section aria-label="Course progress" className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl border border-transparent bg-white p-5 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] dark:bg-zinc-900 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08)] sm:p-6">
+      <section aria-label="Course progress" className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl border border-transparent bg-(--ws-surface) p-5 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08)] sm:p-6">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-baseline justify-between gap-4">
             <p className="text-[0.9375rem] font-semibold text-zinc-900 dark:text-zinc-100">
@@ -66,7 +65,7 @@ export function SubjectOverviewPage({ subjectSlug }: { subjectSlug: string }) {
         </div>
         {action && (
           <Link
-            className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-full bg-zinc-900 pl-4 pr-3.5 text-[0.8125rem] font-medium text-white shadow-[0_1px_2px_rgb(0_0_0/0.12),inset_0_1px_0_rgb(255_255_255/0.08)] transition-[background-color,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.97] dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+            className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-full bg-zinc-900 pl-4 pr-3.5 text-[0.8125rem] font-medium text-white shadow-[0_1px_2px_rgb(0_0_0/0.12),inset_0_1px_0_rgb(255_255_255/0.08)] transition-[background-color,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.97] dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-(--ws-surface)"
             to="/lessons/$slug"
             params={{ slug: action.chapter.slug }}
           >
@@ -76,32 +75,6 @@ export function SubjectOverviewPage({ subjectSlug }: { subjectSlug: string }) {
         )}
       </section>
 
-      {subject.sections.length > 0 && (
-        <nav aria-labelledby="course-map-title" className="space-y-4">
-          <h2 id="course-map-title" className="text-[1rem] font-semibold text-zinc-900 dark:text-zinc-100">Course map</h2>
-          <ol className="grid gap-3 sm:grid-cols-2">
-            {subject.sections.map((section) => (
-              <li key={section.id}>
-                <Link
-                  to="/lessons/$slug"
-                  params={{ slug: subject.slug }}
-                  hash={section.id}
-                  className="group flex h-full flex-col gap-3 rounded-2xl border border-transparent bg-white p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] transition-[box-shadow,transform] duration-200 ease-out hover:shadow-[0_0_0_1px_rgb(0_0_0/0.09),0_8px_20px_-8px_rgb(0_0_0/0.12)] active:scale-[0.99] dark:bg-zinc-900 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08)]"
-                >
-                  <span className="flex items-center justify-between">
-                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[0.6875rem] font-medium tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">Topic {chapterNumber(section.order)}</span>
-                    <IconArrowRight size={14} className="text-zinc-300 transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-900 dark:group-hover:text-zinc-100" />
-                  </span>
-                  <span className="space-y-0.5">
-                    <span className="block text-balance text-[0.9375rem] font-medium leading-[1.35] text-zinc-900 dark:text-zinc-100">{section.title}</span>
-                    <span className="block text-[0.8125rem] text-zinc-500"><span className="tabular-nums">{section.chapters.length}</span> chapters</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      )}
       <div className="ws-curriculum !mt-12">
         <div className="flex items-center justify-between pb-3 border-b border-zinc-200/80 dark:border-zinc-800">
           <h2 className="text-[1rem] font-semibold text-zinc-900 dark:text-zinc-100">Full curriculum</h2>
