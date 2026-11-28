@@ -5,6 +5,19 @@ import { createSupabaseServerClient } from "./supabase/server";
 import { getContentFlags, getExtendedContentFlags } from "./flagsmith.server";
 import { getContentCatalog } from "./content-catalog.server";
 import {
+  isSimulation,
+  simulatedReaderEdits,
+  simulatedPatches,
+  simulatedAdmins,
+  simulatedAutonomous,
+  setSimulatedAutonomous,
+  decideSimulatedPatch,
+  setSimulatedRollout,
+  simulatedExperiment,
+  SIMULATED_ADMIN_EMAIL,
+} from "./simulation.server";
+import {
+  DEFAULT_ROLLOUT_POLICY,
   readerBucket,
   rolloutPercent,
   replaceQuote,
@@ -103,6 +116,15 @@ export const getReaderContentEdits = createServerFn({ method: "GET" })
       submissions: false,
       version: "",
     };
+    if (isSimulation()) {
+      const catalog = await getContentCatalog(slug);
+      if (!catalog) return fallback;
+      return {
+        edits: simulatedReaderEdits(slug, catalog.version),
+        submissions: true,
+        version: catalog.version,
+      };
+    }
     const { client, userId } = await reader();
     if (!client) return fallback;
 
@@ -196,6 +218,13 @@ export const submitContentEdit = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data }) => {
+    if (isSimulation()) {
+      const catalog = await getContentCatalog(data.lessonSlug);
+      const block = catalog?.blocks.find((b) => b.key === data.blockKey);
+      if (!catalog || catalog.version !== data.version || !block)
+        return { status: "stale" as const };
+      return { status: "submitted" as const };
+    }
     const { client, userId } = await reader();
     if (!client) return { status: "not-configured" as const };
     if (!userId) return { status: "sign-in" as const };
@@ -248,6 +277,7 @@ export const voteOnContentEdit = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data }) => {
+    if (isSimulation()) return { status: "saved" as const };
     const { client, userId } = await reader();
     if (!client || !userId) return { status: "sign-in" as const };
     const [flags, autonomousSetting] = await Promise.all([
@@ -298,6 +328,12 @@ export const reviewContentEdit = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
+    if (isSimulation())
+      return {
+        status: decideSimulatedPatch(data.id, data.decision, data.replacement)
+          ? ("reviewed" as const)
+          : ("forbidden" as const),
+      };
     const { client, userId } = await reader();
     if (!client || !userId) return { status: "sign-in" as const };
     const { data: item } = await client
@@ -356,8 +392,27 @@ export type AdminAccountRow = {
   created_at: string;
 };
 
+const SIMULATED_FLAGS = {
+  submissions: true,
+  rollout: true,
+  policy: DEFAULT_ROLLOUT_POLICY,
+  autonomous: false,
+  starsEnabled: true,
+  flagsmithConfigured: false,
+};
+
 export const getAdminDashboardData = createServerFn({ method: "GET" }).handler(
   async () => {
+    if (isSimulation())
+      return {
+        status: "ready" as const,
+        email: SIMULATED_ADMIN_EMAIL as string | null,
+        patches: simulatedPatches(SIMULATED_FLAGS.policy),
+        admins: simulatedAdmins(),
+        autonomous: simulatedAutonomous(),
+        flags: SIMULATED_FLAGS,
+        simulated: true,
+      };
     const { client, userId, email } = await reader();
     if (!client)
       return { status: "not-configured" as const, email: null, patches: [], admins: [], autonomous: false, flags: null };
@@ -420,6 +475,7 @@ export const getAdminDashboardData = createServerFn({ method: "GET" }).handler(
       admins: (adminsResult.data ?? []) as AdminAccountRow[],
       autonomous: flags.autonomous || autonomousDb,
       flags,
+      simulated: false,
     };
   },
 );
@@ -434,6 +490,7 @@ export const manageAdminAccount = createServerFn({ method: "POST" })
     return { email, action: input.action };
   })
   .handler(async ({ data }) => {
+    if (isSimulation()) return { status: "saved" as const };
     const { client, userId } = await reader();
     if (!client || !userId) return { status: "sign-in" as const };
     const { error } = await client.rpc("manage_admin_account", {
@@ -446,6 +503,10 @@ export const manageAdminAccount = createServerFn({ method: "POST" })
 export const setAutonomousMode = createServerFn({ method: "POST" })
   .validator((input: { enabled: boolean }) => ({ enabled: Boolean(input.enabled) }))
   .handler(async ({ data }) => {
+    if (isSimulation()) {
+      setSimulatedAutonomous(data.enabled);
+      return { status: "saved" as const };
+    }
     const { client, userId } = await reader();
     if (!client || !userId) return { status: "sign-in" as const };
     const { error } = await client.rpc("set_autonomous_mode", {
@@ -464,6 +525,11 @@ export const setAutonomousMode = createServerFn({ method: "POST" })
 
 export const runAutonomousCycle = createServerFn({ method: "POST" }).handler(
   async () => {
+    if (isSimulation())
+      return {
+        status: "done" as const,
+        summary: { promoted_count: 0, paused_count: 0, auto_trialed_count: 0 },
+      };
     const { client, userId } = await reader();
     if (!client || !userId) return { status: "sign-in" as const, summary: null };
     const { data: isAdmin } = await client.rpc("is_admin");
@@ -503,6 +569,8 @@ export const setPatchRollout = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }) => {
+    if (isSimulation())
+      return { status: setSimulatedRollout(data.id, data.percent) ? ("saved" as const) : ("error" as const) };
     const { client, userId } = await reader();
     if (!client || !userId) return { status: "sign-in" as const };
     const { data: isAdmin } = await client.rpc("is_admin");
@@ -523,3 +591,13 @@ export const setPatchRollout = createServerFn({ method: "POST" })
           );
     return { status: error ? ("error" as const) : ("saved" as const) };
   });
+/** Track 01 experiment: reader rewrite vs original paragraph, with results from simulated traffic. */
+export const getExperimentResults = createServerFn({ method: "GET" }).handler(async () => {
+  if (isSimulation()) return { status: "ready" as const, experiment: simulatedExperiment() };
+  const { client, userId } = await reader();
+  if (!client || !userId) return { status: "sign-in" as const, experiment: null };
+  const { data: isAdmin } = await client.rpc("is_admin");
+  if (!isAdmin) return { status: "forbidden" as const, experiment: null };
+  // Live results are read in the Flagsmith dashboard; this view only shows simulated runs.
+  return { status: "not-configured" as const, experiment: null };
+});

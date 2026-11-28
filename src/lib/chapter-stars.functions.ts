@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { createSupabaseServerClient } from './supabase/server'
 import { getExtendedContentFlags } from './flagsmith.server'
+import { isSimulation, simulatedStars, toggleSimulatedStar } from './simulation.server'
 
 export type PatcherStarEntry = {
   authorId: string
@@ -27,6 +28,7 @@ const validSlug = (slug: string) => {
 export const getChapterStars = createServerFn({ method: 'GET' })
   .validator(validSlug)
   .handler(async ({ data: slug }): Promise<ChapterStarSummary> => {
+    if (isSimulation()) return simulatedStars(slug)
     const client = createSupabaseServerClient()
     const claims = client && (await client.auth.getClaims())
     const userId = claims && !claims.error ? claims.data?.claims?.sub : undefined
@@ -75,6 +77,10 @@ export const getChapterStars = createServerFn({ method: 'GET' })
 export const toggleChapterStar = createServerFn({ method: 'POST' })
   .validator(validSlug)
   .handler(async ({ data: slug }) => {
+    if (isSimulation()) {
+      const next = toggleSimulatedStar(slug)
+      return { status: 'saved' as const, starred: next.userStarred, totalStars: next.totalStars }
+    }
     const client = createSupabaseServerClient()
     if (!client) return { status: 'not-configured' as const }
     const { data: claims, error: authError } = await client.auth.getClaims()

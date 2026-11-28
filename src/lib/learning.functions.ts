@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { createSupabaseServerClient } from '#/lib/supabase/server'
+import { isSimulation } from '#/lib/simulation.server'
 
 type FeedbackInput = {
   lessonSlug: string
@@ -21,6 +22,7 @@ export const submitLessonFeedback = createServerFn({ method: 'POST' })
     return input
   })
   .handler(async ({ data }) => {
+    if (isSimulation()) return { status: 'saved' as const }
     const supabase = createSupabaseServerClient()
     if (!supabase) return { status: 'not-configured' as const }
 

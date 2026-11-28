@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { lessons as starterLessons, type Lesson } from '#/data/lessons'
 import { createSupabaseServerClient } from '#/lib/supabase/server'
+import { isSimulation, simulatedLeaderboard } from '#/lib/simulation.server'
 
 type RawSection = Lesson['sections'][number]
 type RawLesson = {
@@ -108,6 +109,7 @@ export type LeaderboardEntry = {
 }
 
 export const getContributorLeaderboard = createServerFn({ method: 'GET' }).handler(async () => {
+  if (isSimulation()) return simulatedLeaderboard() as LeaderboardEntry[]
   const supabase = createSupabaseServerClient()
   if (!supabase) return [] as LeaderboardEntry[]
   const { data, error } = await supabase.rpc('get_public_contributor_leaderboard')
