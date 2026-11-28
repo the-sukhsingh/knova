@@ -42,6 +42,8 @@ import { getReaderContentEdits } from "../lib/content-edits.functions";
 import { blockKey, type ServedEdit } from "../lib/content-rollout";
 import { lessons as starterLessons } from "../data/lessons";
 import { CommunityEdit } from "../components/community-edit";
+import { ChapterStars } from "../components/chapter-stars";
+import { getChapterStars } from "#/lib/chapter-stars.functions";
 
 export const Route = createFileRoute("/lessons/$slug")({
   validateSearch: validateLibrarySearch,
@@ -56,14 +58,32 @@ export const Route = createFileRoute("/lessons/$slug")({
           item.subject.toLowerCase().replace(/[^a-z0-9]+/g, "-") ===
           params.slug,
       )?.subject ?? getSubjectBySlug(params.slug)?.title;
-    const rollout = lesson
-      ? await getReaderContentEdits({ data: params.slug }).catch(() => ({
-          edits: [] as ServedEdit[],
-          submissions: false,
-          version: "",
-        }))
-      : { edits: [] as ServedEdit[], submissions: false, version: "" };
-    return { lesson, subject, rollout };
+    const [rollout, chapterStars] = lesson
+      ? await Promise.all([
+          getReaderContentEdits({ data: params.slug }).catch(() => ({
+            edits: [] as ServedEdit[],
+            submissions: false,
+            version: "",
+          })),
+          getChapterStars({ data: params.slug }).catch(() => ({
+            enabled: false,
+            totalStars: 0,
+            userStarred: false,
+            uniquePatchers: 0,
+            patchers: [],
+          })),
+        ])
+      : [
+          { edits: [] as ServedEdit[], submissions: false, version: "" },
+          {
+            enabled: false,
+            totalStars: 0,
+            userStarred: false,
+            uniquePatchers: 0,
+            patchers: [],
+          },
+        ];
+    return { lesson, subject, rollout, chapterStars };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -81,7 +101,7 @@ export const Route = createFileRoute("/lessons/$slug")({
 });
 
 function LessonPage() {
-  const { lesson, subject, rollout } = Route.useLoaderData();
+  const { lesson, subject, rollout, chapterStars } = Route.useLoaderData();
   const librarySearch = Route.useSearch();
   const { slug } = Route.useParams();
   if (!lesson && subject) return <ReferenceWorkspace subjectSlug={slug} />;
@@ -257,6 +277,7 @@ function LessonReader({
               Library
             </Link>
             <Link to="/review">Editor desk</Link>
+            <Link to="/admin">Admin</Link>
             <Link to="/profile">Profile</Link>
           </nav>
           <div className="top-actions">
@@ -432,6 +453,8 @@ function LessonReader({
               ))}
             </section>
           )}
+
+          <ChapterStars lessonSlug={lesson.slug} initial={chapterStars} />
 
           <section
             className="rail-card reader-feedback"

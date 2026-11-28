@@ -47,6 +47,7 @@ function Home() {
           <a href="#how-it-works">About</a>
           <a href="#contributors">Contributors</a>
           <Link to="/review">Editor desk</Link>
+          <Link to="/admin">Admin</Link>
         </nav>
         <div className="top-actions">
           <MobileNav />

@@ -24,6 +24,7 @@ export function MobileNav({ librarySearch }: { librarySearch?: LibrarySearch } =
         <a href="/#how-it-works">How it works</a>
         <a href="/#contributors">Contributors</a>
         <Link to="/review">Editor desk</Link>
+        <Link to="/admin">Admin</Link>
         <Link to="/profile">Profile</Link>
       </nav>
     </details>
