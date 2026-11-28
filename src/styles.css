@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin '@tailwindcss/typography';
@@ -6,6 +6,28 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* Dark styles that only apply inside the lesson workspace, which is the only themed surface. */
 @custom-variant ws-dark (&:where(.dark .workspace, .dark .workspace *));
+
+/*
+  Knova palette. The neutral scale is the calm sage of the lesson sidebar, so every
+  zinc-* utility across the app picks it up. canvas = page background, paper = raised surface.
+*/
+@theme {
+  --color-zinc-50: #f9faf6;
+  --color-zinc-100: #eef0e9;
+  --color-zinc-200: #dbe0d6;
+  --color-zinc-300: #c5ccbf;
+  --color-zinc-400: #a7b0a2;
+  --color-zinc-500: #7a8577;
+  --color-zinc-600: #586457;
+  --color-zinc-700: #465346;
+  --color-zinc-800: #303b30;
+  --color-zinc-900: #202820;
+  --color-zinc-950: #141815;
+  --color-canvas: #f5f6f2;
+  --color-paper: #fdfefb;
+  --color-moss: #365b42;
+  --font-serif: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+}
 
 :root {
   --paper: #fff;
@@ -38,13 +60,13 @@
   color-scheme: light;
   font-family: var(--font-body);
   color: var(--ink);
-  background: var(--paper);
+  background: #f5f6f2;
 }
 
 /* Element defaults live in the base layer so Tailwind utilities always win over them. */
 @layer base {
 html { scroll-behavior: smooth; scroll-padding-block-start: calc(var(--nav-height) + 16px); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-body { margin: 0; min-height: 100vh; background: var(--paper); }
+body { margin: 0; min-height: 100vh; background: #f5f6f2; }
 a { color: inherit; text-decoration: none; }
 :where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid rgb(24 24 27 / 45%); outline-offset: 2px; }
 }
@@ -479,76 +501,3 @@ img.contributor-avatar { outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: 
 .reader-feedback .auth-control, .proposal-hint .auth-control { width: fit-content; margin-block-start: 8px; }
 .reader-feedback .auth-message, .proposal-hint .auth-message { position: static; margin-block: 8px; width: auto; }
 .lesson-continue { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; max-width: 1120px; margin: 0 auto 48px; }
-
-
-/* ─────────────────────────────────────────────────────────────
-   Clean layer for the editor desk (review-*, lesson-section-*,
-   content-edit-review). Matches the admin console: zinc palette,
-   raised rounded cards, pill controls. Appended last so it wins.
-   ───────────────────────────────────────────────────────────── */
-.review-page { font-size: 0.875rem; color: #3f3f46; }
-.review-message { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: #f4f4f5; color: #3f3f46; font-size: 0.8125rem; }
-.review-empty { display: grid; justify-items: center; gap: 10px; padding: 40px 20px; border: 1px dashed #e4e4e7; border-radius: 24px; color: #71717a; text-align: center; font-size: 0.875rem; }
-.review-empty :is(h2, h3, strong) { color: #18181b; font-size: 0.9375rem; font-weight: 600; }
-.review-queue { grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: none; margin: 24px 0 0; }
-.review-card {
-  padding: 20px 22px;
-  border: 1px solid transparent;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 4%);
-}
-.review-card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.review-kind { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 9999px; background: #f4f4f5; color: #3f3f46; font-size: 0.6875rem; font-weight: 500; }
-.review-date { margin-left: auto; color: #a1a1aa; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.review-lesson { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: #18181b; font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; }
-.review-author { margin-top: 4px; color: #71717a; font-size: 0.8125rem; }
-.review-card blockquote { margin: 12px 0 0; padding: 12px 16px; border: 0; border-radius: 16px; background: #fafafa; box-shadow: 0 0 0 1px rgb(0 0 0 / 5%); color: #3f3f46; font-size: 0.875rem; line-height: 1.6; }
-.review-note-label, .lesson-section-field legend, .section-text-label, .section-quiz-fields label { color: #18181b; font-size: 0.8125rem; font-weight: 500; }
-.review-card textarea, .section-text-label textarea, .section-quiz-fields textarea, .section-editor-toolbar select, .add-section-row select {
-  border: 1px solid #e4e4e7;
-  border-radius: 14px;
-  background: #fff;
-  color: #18181b;
-  font-size: 0.875rem;
-  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
-}
-.section-editor-toolbar select, .add-section-row select { height: 32px; border-radius: 9999px; padding-inline: 12px; }
-.review-card textarea:focus-visible, .section-text-label textarea:focus-visible, .section-quiz-fields textarea:focus-visible {
-  outline: none;
-  border-color: #a1a1aa;
-  box-shadow: 0 0 0 3px rgb(24 24 27 / 8%);
-}
-.lesson-section-field { padding: 14px 16px; border: 0; border-radius: 18px; background: #fafafa; box-shadow: 0 0 0 1px rgb(0 0 0 / 5%); }
-.review-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 16px; padding-top: 14px; border-top: 1px solid #f4f4f5; }
-.review-actions button, .section-order-actions button, .add-section-row button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 14px 0 12px;
-  border: 1px solid #e4e4e7;
-  border-radius: 9999px;
-  background: #fff;
-  color: #3f3f46;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out;
-}
-.section-order-actions button { width: 32px; padding: 0; justify-content: center; }
-.review-actions button:active:not(:disabled), .section-order-actions button:active:not(:disabled), .add-section-row button:active:not(:disabled) { transform: scale(0.97); }
-.review-actions .review-accept { border-color: transparent; background: #18181b; color: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 8%); }
-.review-actions .review-decline { color: #be123c; }
-@media (hover: hover) {
-  .review-actions .review-accept:hover { background: #27272a; }
-  .review-actions .review-decline:hover { border-color: #fecdd3; background: #fff1f2; }
-  .section-order-actions button:hover, .add-section-row button:hover { background: #f4f4f5; }
-}
-
-/* Inline (anchored) patch review on the editor desk. */
-.content-edit-review { margin-top: 8px; }
-.content-edit-review > h2 { color: #18181b; font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; }
-.content-edit-review > p { color: #71717a; font-size: 0.8125rem; }
-.content-edit-review .review-card { margin-top: 12px; }
-.content-edit-review textarea { border-radius: 14px; }

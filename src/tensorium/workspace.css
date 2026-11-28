@@ -972,53 +972,15 @@ ol.ws-doc-list { list-style: decimal; }
    pill controls for everything in the main column. The sidebar
    (.ws-rail) keeps its own palette and is not touched here.
    ───────────────────────────────────────────────────────────── */
+/* Main column keeps the sidebar's calm sage palette; only shape and type change here. */
 .ws-main {
-  --ws-surface: #ffffff;
-  --ws-rail-color: #fafafa;
-  --ws-inset: #f4f4f5;
-  --ws-rule: #e4e4e7;
-  --ws-strong-rule: #d4d4d8;
-  --ws-ink: #18181b;
-  --ws-subtle: #3f3f46;
-  --ws-muted: #71717a;
-  --ws-accent: #18181b;
-  --ws-active: #f4f4f5;
-  --ws-action: #18181b;
-  --ws-action-hover: #27272a;
-  --ws-action-ink: #ffffff;
-  --ws-ok: #047857;
-  --ws-warning: #b45309;
-  --ws-warn-bg: #fffbeb;
-  --ws-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 4%);
+  --ws-shadow: 0 0 0 1px rgb(32 40 32 / 7%), 0 1px 2px rgb(32 40 32 / 4%);
   --ws-radius: 20px;
   --ws-control-radius: 9999px;
   font-family: var(--font-body, 'Inter', system-ui, sans-serif);
-  background: #ffffff;
 }
-.dark .ws-main {
-  --ws-surface: #18181b;
-  --ws-rail-color: #141416;
-  --ws-inset: #27272a;
-  --ws-rule: #27272a;
-  --ws-strong-rule: #3f3f46;
-  --ws-ink: #fafafa;
-  --ws-subtle: #d4d4d8;
-  --ws-muted: #a1a1aa;
-  --ws-accent: #fafafa;
-  --ws-active: #27272a;
-  --ws-action: #fafafa;
-  --ws-action-hover: #ffffff;
-  --ws-action-ink: #18181b;
-  --ws-ok: #6ee7b7;
-  --ws-warning: #fcd34d;
-  --ws-warn-bg: #2a2111;
-  --ws-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
-  background: #09090b;
-}
-
-.ws-main ::selection { background: rgb(24 24 27 / 12%); }
-.dark .ws-main ::selection { background: rgb(250 250 250 / 20%); }
-.ws-main :focus-visible { outline: 2px solid rgb(24 24 27 / 40%); outline-offset: 2px; }
+.dark .ws-main { --ws-shadow: 0 0 0 1px rgb(255 255 255 / 8%); }
+.ws-main :focus-visible { outline: 2px solid var(--ws-accent); outline-offset: 2px; }
 
 /* Pill buttons with a soft press. */
 .ws-main :is(.ws-button, .ws-icon-button) {
@@ -1079,10 +1041,8 @@ ol.ws-doc-list { list-style: decimal; }
   transition: box-shadow 150ms ease-out, background-color 150ms ease-out;
 }
 .ws-main .ws-option[data-selected="true"] { box-shadow: 0 0 0 1.5px var(--ws-ink); }
-.ws-main .ws-option[data-result="correct"] { background: #ecfdf5; color: #065f46; box-shadow: 0 0 0 1px #a7f3d0; }
-.ws-main .ws-option[data-result="incorrect"] { background: #fff1f2; color: #9f1239; box-shadow: 0 0 0 1px #fecdd3; }
-.dark .ws-main .ws-option[data-result="correct"] { background: #052e1f; color: #6ee7b7; box-shadow: 0 0 0 1px #065f46; }
-.dark .ws-main .ws-option[data-result="incorrect"] { background: #3b0a14; color: #fda4af; box-shadow: 0 0 0 1px #9f1239; }
+.ws-main .ws-option[data-result="correct"] { background: var(--ws-active); color: var(--ws-ok); box-shadow: 0 0 0 1px var(--ws-ok); }
+.ws-main .ws-option[data-result="incorrect"] { background: var(--ws-warn-bg); color: var(--ws-warning); box-shadow: 0 0 0 1px var(--ws-warning); }
 .ws-main .ws-document th { background: var(--ws-inset); font-weight: 500; color: var(--ws-muted); }
 .ws-main .ws-sketch-card { border-radius: 20px; }
 .ws-main .ws-sketch-card img { border-radius: 14px; }

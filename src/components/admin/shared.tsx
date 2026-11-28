@@ -147,7 +147,7 @@ export function Switch({ checked, disabled, onChange, label }: { checked: boolea
     >
       <span
         className={cn(
-          "inline-block size-4 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
+          "inline-block size-4 rounded-full bg-paper shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
           checked ? "translate-x-[18px]" : "translate-x-0.5",
         )}
       />

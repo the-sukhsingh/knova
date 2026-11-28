@@ -139,7 +139,7 @@ export function DiffView({
   const diff = useMemo(() => diffText(before, after), [before, after]);
   const unchanged = before === after;
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-paper">
       <div className="flex items-center gap-3 border-b border-zinc-100 px-4 py-2.5 text-[0.75rem]">
         <span className="truncate font-mono text-[0.71875rem] text-zinc-500">{fileLabel}</span>
         <span className="ml-auto flex items-center gap-2 tabular-nums">

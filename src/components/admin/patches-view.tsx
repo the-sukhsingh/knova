@@ -360,7 +360,7 @@ export function PatchesView({ patches, ...handlers }: { patches: AdminPatchRow[]
       <div {...handleProps} />
 
       {/* Detail */}
-      <section aria-label="Patch details" className={cn("@container min-w-0 flex-1 flex-col bg-white lg:flex", mobileDetail ? "flex" : "hidden")}>
+      <section aria-label="Patch details" className={cn("@container min-w-0 flex-1 flex-col bg-paper lg:flex", mobileDetail ? "flex" : "hidden")}>
         {selected ? (
           <PatchDetail
             key={selected.patch.id}

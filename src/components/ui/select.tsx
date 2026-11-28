@@ -29,7 +29,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-[0.8125rem] whitespace-nowrap text-zinc-700 outline-none select-none",
+        "flex w-fit items-center justify-between gap-1.5 rounded-full border border-zinc-200 bg-paper px-3 text-[0.8125rem] whitespace-nowrap text-zinc-700 outline-none select-none",
         'transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]',
         'hover:border-zinc-300 hover:text-zinc-900 focus-visible:border-zinc-400 focus-visible:ring-[3px] focus-visible:ring-zinc-900/8',
         'data-[placeholder]:text-zinc-500 disabled:cursor-not-allowed disabled:opacity-50',
@@ -60,7 +60,7 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
-          'relative z-50 max-h-(--radix-select-content-available-height) min-w-[9rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-transparent bg-white text-zinc-800',
+          'relative z-50 max-h-(--radix-select-content-available-height) min-w-[9rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-transparent bg-paper text-zinc-800',
           'shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_4px_8px_-2px_rgb(0_0_0/0.06),0_12px_24px_-6px_rgb(0_0_0/0.1)]',
           'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97] data-[state=open]:duration-150 data-[state=open]:ease-[cubic-bezier(0.23,1,0.32,1)]',
           'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-100',

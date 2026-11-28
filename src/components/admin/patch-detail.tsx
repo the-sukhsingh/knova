@@ -173,7 +173,7 @@ export function PatchDetail({
                     onChange={(event) => setDraft(event.target.value)}
                     rows={6}
                     maxLength={20000}
-                    className="block w-full resize-y rounded-2xl border border-zinc-200 bg-white px-4 py-3 font-mono text-base leading-[1.6] text-zinc-800 outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-zinc-400 focus:ring-[3px] focus:ring-zinc-900/8 sm:text-[0.8125rem]"
+                    className="block w-full resize-y rounded-2xl border border-zinc-200 bg-paper px-4 py-3 font-mono text-base leading-[1.6] text-zinc-800 outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-zinc-400 focus:ring-[3px] focus:ring-zinc-900/8 sm:text-[0.8125rem]"
                   />
                   {draft !== patch.replacement && (
                     <button type="button" onClick={() => setDraft(patch.replacement)} className={cn(buttonClass.ghost, "h-7 px-2.5 text-zinc-500")}>
@@ -433,7 +433,7 @@ function Segmented<T extends string>({
               "inline-flex items-center justify-center rounded-full px-3 transition-[background-color,color,box-shadow] duration-150 ease-out",
               size === "sm" ? "h-6 text-[0.75rem]" : "h-7 text-[0.8125rem]",
               stretch && "flex-1",
-              active ? "bg-white font-medium text-zinc-900 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.03)]" : "text-zinc-500 hover:text-zinc-900",
+              active ? "bg-paper font-medium text-zinc-900 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.03)]" : "text-zinc-500 hover:text-zinc-900",
             )}
           >
             {optionLabel}

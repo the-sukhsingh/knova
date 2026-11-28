@@ -61,7 +61,7 @@ export function GoogleSignInButton() {
         </Link>
       )}
       {message && (
-        <p className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-64 rounded-2xl bg-white p-3 text-[0.8125rem] leading-[1.5] text-zinc-700 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_24px_-8px_rgb(0_0_0/0.14)]" role="status">
+        <p className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-64 rounded-2xl bg-paper p-3 text-[0.8125rem] leading-[1.5] text-zinc-700 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_24px_-8px_rgb(0_0_0/0.14)]" role="status">
           {message}
         </p>
       )}
