@@ -48,42 +48,29 @@ import { getChapterStars, type ChapterStarSummary } from "#/lib/chapter-stars.fu
 export const Route = createFileRoute("/lessons/$slug")({
   validateSearch: validateLibrarySearch,
   loader: async ({ params }) => {
-    const [lesson, { lessons }] = await Promise.all([
+    const noStars = {
+      enabled: false,
+      totalStars: 0,
+      userStarred: false,
+      uniquePatchers: 0,
+      patchers: [],
+    };
+    const [lesson, { lessons }, rollout, chapterStars] = await Promise.all([
       getPublishedLesson({ data: params.slug }),
       getPublishedLessons(),
+      getReaderContentEdits({ data: params.slug }).catch(() => ({
+        edits: [] as ServedEdit[],
+        submissions: false,
+        version: "",
+      })),
+      getChapterStars({ data: params.slug }).catch(() => noStars),
     ]);
     const subject =
       lessons.find(
         (item) =>
           item.subject.toLowerCase().replace(/[^a-z0-9]+/g, "-") ===
           params.slug,
-      )?.subject ?? getSubjectBySlug(params.slug)?.title;
-    const [rollout, chapterStars] = lesson
-      ? await Promise.all([
-          getReaderContentEdits({ data: params.slug }).catch(() => ({
-            edits: [] as ServedEdit[],
-            submissions: false,
-            version: "",
-          })),
-          getChapterStars({ data: params.slug }).catch(() => ({
-            enabled: false,
-            totalStars: 0,
-            userStarred: false,
-            uniquePatchers: 0,
-            patchers: [],
-          })),
-        ])
-      : [
-          { edits: [] as ServedEdit[], submissions: false, version: "" },
-          {
-            enabled: false,
-            totalStars: 0,
-            userStarred: false,
-            uniquePatchers: 0,
-            patchers: [],
-          },
-        ];
-    return { lesson, subject, rollout, chapterStars };
+      )?.subject ?? getSubjectBySlug(params.slug)?.title;    return { lesson, subject, rollout, chapterStars };
   },
   head: ({ loaderData }) => ({
     meta: [
